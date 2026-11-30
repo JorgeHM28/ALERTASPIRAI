@@ -106,8 +106,21 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
 
-app.MapGet("/api/salud", async (AlertasDbContext db) =>
-    Results.Ok(new { estado = "ok", baseDeDatos = await db.Database.CanConnectAsync() ? "ok" : "sin conexión", hora = DateTimeOffset.UtcNow }));
+// La salud también dice por dónde salen los SMS: la colección Postman se detiene si saldrían SMS reales sin restricción.
+app.MapGet("/api/salud", async (AlertasDbContext db, SistemaAlertas.Application.Difusion.Sms.IEmisorSms sms,
+        SistemaAlertas.Application.Difusion.Sms.OpcionesSms opcionesSms) =>
+    Results.Ok(new
+    {
+        estado = "ok",
+        baseDeDatos = await db.Database.CanConnectAsync() ? "ok" : "sin conexión",
+        hora = DateTimeOffset.UtcNow,
+        sms = new
+        {
+            proveedor = sms.Proveedor,
+            enviaReal = sms.EnviaReal,
+            numerosPermitidos = opcionesSms.NumerosPermitidos.Count(n => !string.IsNullOrWhiteSpace(n))
+        }
+    }));
 
 // Aplica las migraciones y crea el primer Administrador.
 if (app.Configuration.GetValue("BaseDeDatos:MigrarAlIniciar", true))

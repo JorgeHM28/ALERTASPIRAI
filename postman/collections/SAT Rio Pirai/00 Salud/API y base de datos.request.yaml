@@ -11,3 +11,11 @@ scripts:
       pm.test('responde 200', () => pm.response.to.have.status(200));
 
       pm.test('la base de datos está conectada', () => pm.expect(pm.response.json().baseDeDatos).to.eql('ok'));
+
+      // Seguro: la colección crea contactos con números de ejemplo y difunde avisos. Con un proveedor real (celular,
+      // Twilio) y sin lista de números permitidos, esos SMS saldrían de verdad. En ese caso se detiene aquí.
+      const sms = pm.response.json().sms || {};
+      const peligro = sms.enviaReal === true && !(sms.numerosPermitidos > 0);
+      pm.test('los SMS no saldrán a números de ejemplo (simulador o lista de números permitidos)', () =>
+        pm.expect(peligro, `La API envía SMS reales por ${sms.proveedor} sin lista de números permitidos. Usa Sms__Modo=Simulador o llena Sms:NumerosPermitidos.`).to.be.false);
+      if (peligro) pm.execution.setNextRequest(null);

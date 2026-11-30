@@ -26,6 +26,8 @@ dotnet run --project src/SistemaAlertas.Api --launch-profile http
 docker compose up -d --build
 ```
 
+- **Ojo: este archivo hoy no trae la sección `Sms`**, así que `dotnet run` arranca con el simulador. Mientras nadie agregue `Modo`, `Url`, `Usuario` y `Contrasena`, no sale ningún SMS real. Si la agregan, la contraseña queda en el historial de git (ver el aviso de abajo).
+- **La colección Postman no corre contra el celular sin restricción.** Su primera petición (`/api/salud`) revisa por dónde salen los SMS: si el proveedor envía de verdad y la lista de números permitidos está vacía, falla y detiene la colección antes de crear contactos o difundir. Para correrla, usen el simulador o llenen `Sms:NumerosPermitidos`.
 - **Solo reciben SMS los números del equipo** (`Sms:NumerosPermitidos`). Cualquier otro número queda **Bloqueado** con el motivo "Número fuera de la lista de prueba" y no sale. Así, correr la colección Postman en la PC no manda alertas a los números de ejemplo, que pueden ser de otras personas. Con la lista vacía no hay restricción: **con el celular conectado, no la dejen vacía**.
 - **GitHub Actions** arranca la API con `Sms__Modo=Simulador`: desde GitHub no se alcanza el celular.
 - **Para volver al simulador en la PC:** `Sms__Modo=Simulador dotnet run --project src/SistemaAlertas.Api --launch-profile http`, o `SMS_MODO=Simulador` en el `.env` con Docker.
@@ -37,7 +39,7 @@ En la red de la universidad, la dirección del celular (*Local address* en la ap
 
 1. Conecten el celular al **mismo Wi‑Fi** que la PC, apaguen los datos móviles y, en la app, toquen **Start service** (el botón rojo **STOP SERVICE** indica que está en marcha).
 2. Miren la **Local address** en la app. Es la del celular, no la de la PC.
-3. Cambien `Sms:SmsGateway:Url` en `src/SistemaAlertas.Api/appsettings.Development.json` (o `SMS_GATEWAY_URL` en el `.env` si usan Docker). Pueden pedírselo a la IA: que cambie la URL, que pruebe la conexión con una consulta que no manda SMS (por ejemplo, `GET {Url}/health` con el usuario y la contraseña) y que reinicie la API.
+3. Cambien `Sms:SmsGateway:Url` en `src/SistemaAlertas.Api/appsettings.Development.json` (o `SMS_GATEWAY_URL` en el `.env` si usan Docker). Pueden pedírselo a la IA: que cambie la URL, que pruebe la conexión con una consulta que no manda SMS: `GET {Url}/message?limit=1` con el usuario y la contraseña (así se probó el 30/11/2026: responde 200) y que reinicie la API.
 4. Prueben con un único contacto con un número del equipo.
 
 La dirección del día **no hace falta subirla al repositorio**: si el archivo aparece modificado en git, descarten ese cambio antes de un commit.

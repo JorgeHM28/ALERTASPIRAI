@@ -19,8 +19,10 @@ scripts:
         pm.expect(canales).to.include('Radio');
         pm.expect(canales).to.include('RedesSociales');
       });
-      pm.test('cada SMS está pendiente, enviado, fallido o bloqueado', () =>
-        d.envios.forEach(e => pm.expect(['Pendiente', 'Enviado', 'Fallido', 'Bloqueado']).to.include(e.estado)));
+      // Cancelado: el Cancel de la carpeta RF-06 ya se aprobó y reemplazó a esta versión; si la cola no alcanzó a mandar
+      // el SMS antes, lo cancela (RNF-08). Depende de la velocidad de la cola, por eso se acepta.
+      pm.test('cada SMS está pendiente, enviado, fallido, bloqueado o cancelado', () =>
+        d.envios.forEach(e => pm.expect(['Pendiente', 'Enviado', 'Fallido', 'Bloqueado', 'Cancelado']).to.include(e.estado)));
       pm.test('RF-08: trae la hora de actualización', () => pm.expect(d.actualizadoEn).to.be.a('string'));
       const radio = d.tareas.find(t => t.canal === 'Radio' && t.estado === 'Pendiente') || d.tareas.find(t => t.canal === 'Radio');
       pm.collectionVariables.set('tareaRadioId', radio.id);
