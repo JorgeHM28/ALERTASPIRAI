@@ -37,4 +37,47 @@ public class TextoSmsTests
         Assert.EndsWith("Dirijase a la zona alta.", sms);
         Assert.True(TextoSms.Partes(sms) > 1);
     }
+
+    // ---------- El SMS de una alerta cabe en un solo mensaje ----------
+
+    private const string Instruccion = "Diríjase de inmediato a la zona alta o al punto de encuentro de su comunidad. " +
+        "Lleve documentos, agua y medicamentos. No cruce el río ni zonas inundadas.";
+
+    [Fact]
+    public void La_alerta_de_la_prueba_del_30_11_cabe_en_un_mensaje_con_nivel_e_instruccion()
+    {
+        // Es el caso que no llegó: 237 caracteres, partido en 2 SMS.
+        var titular = Application.Mensajes.TextosMensaje.SinNivelRepetido("Alerta naranja por crecida del río Piraí en El Torno", "Alerta naranja");
+        Assert.Equal("Crecida del río Piraí en El Torno", titular);
+        var sms = Application.Mensajes.TextosMensaje.SmsDeUnMensaje("ACTUALIZACIÓN. ALERTA NARANJA: ", titular, Instruccion);
+        var final = TextoSms.ParaSms(sms);
+
+        Assert.True(final.Length <= 160, $"{final.Length}: {final}");
+        Assert.Equal(1, TextoSms.Partes(final));
+        Assert.StartsWith("ACTUALIZACION. ALERTA NARANJA:", final);
+        Assert.Equal("ACTUALIZACION. ALERTA NARANJA: Crecida del rio Pirai en El Torno. " +
+            "Dirijase de inmediato a la zona alta o al punto de encuentro de su comunidad.", final);
+    }
+
+    [Fact]
+    public void Si_el_titular_es_largo_se_acorta_el_titular_y_no_la_instruccion()
+    {
+        var titular = string.Join(' ', Enumerable.Repeat("Crecida extraordinaria del río Piraí", 5));
+        var sms = TextoSms.ParaSms(Application.Mensajes.TextosMensaje.SmsDeUnMensaje("ALERTA ROJA: ", titular, Instruccion));
+        Assert.True(sms.Length <= 160, sms);
+        Assert.StartsWith("ALERTA ROJA: ", sms);
+        Assert.Contains("... Dirijase", sms);
+        Assert.EndsWith("Dirijase de inmediato a la zona alta o al punto de encuentro de su comunidad.", sms);
+    }
+
+    [Fact]
+    public void Un_texto_corto_queda_igual_y_una_instruccion_enorme_se_recorta_sin_pasar_de_160()
+    {
+        Assert.Equal("ALERTA AMARILLA: Crecida en Montero. Esté atento.",
+            Application.Mensajes.TextosMensaje.SmsDeUnMensaje("ALERTA AMARILLA: ", "Crecida en Montero", "Esté atento."));
+        var enorme = string.Join(' ', Enumerable.Repeat("aleje a niños y animales de la orilla", 10)) + ".";
+        var sms = TextoSms.ParaSms(Application.Mensajes.TextosMensaje.SmsDeUnMensaje("ALERTA ROJA: ", "Crecida", enorme));
+        Assert.True(sms.Length <= 160, sms);
+        Assert.StartsWith("ALERTA ROJA: ", sms);
+    }
 }

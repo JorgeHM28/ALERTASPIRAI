@@ -92,20 +92,23 @@ Si falta algún dato, la API no arranca y dice cuál falta. Para volver al simul
 
 ## Cómo sabe el sistema que el SMS salió
 
-Que el celular acepte el pedido no quiere decir que el SMS salió: el chip o la operadora pueden rechazarlo después. Por eso, después de enviarlo, el sistema consulta al celular (`GET {Url}/message/{id}`) cada 3 segundos, hasta 90:
+Que el celular acepte el pedido no quiere decir que el SMS salió: el chip o la operadora pueden rechazarlo después. Por eso, después de enviarlo, el sistema consulta al celular (`GET {Url}/message/{id}`) cada 3 segundos, hasta 120:
 
 | Lo que informa el celular | Qué hace el sistema |
 |---|---|
 | `Delivered` | Enviado. |
-| `Sent`, y sigue así 25 segundos | Enviado. En la prueba real, un `Sent` pasó a `Failed` 15 segundos después, por eso se espera ese margen. |
+| `Sent`, y sigue así 60 segundos | Enviado. En las pruebas reales un `Sent` pasó a `Failed` 15 segundos después, y otro siguió "Sent" más de 25 segundos sin llegar; por eso se espera ese margen. |
 | `Failed` | Fallo pasajero con el error del chip (por ejemplo, `RESULT_ERROR_GENERIC_FAILURE`). La cola reintenta a los 60 s, como máximo 2 veces, y si sigue fallando queda **Fallido** con el motivo en Seguimiento. |
-| Nada definitivo en 90 segundos | Fallo pasajero: "el celular no confirmó el envío a tiempo". |
+| Nada definitivo en 120 segundos | Fallo pasajero: "el celular no confirmó el envío a tiempo". |
 
 Los tiempos se ajustan con `Sms:SmsGateway:TiempoConfirmacionSegundos`, `IntervaloConsultaSegundos` y `MargenTrasEnviadoSegundos`. Mientras espera la confirmación, cada SMS ocupa uno de los 10 envíos simultáneos (`Sms:EnviosSimultaneos`). Para la demo no se nota, pero con cientos de contactos el lote tarda más, y hay que medirlo contra la meta de 5 minutos (RNF-02).
 
-## El texto del SMS va sin tildes
+## El texto del SMS va sin tildes y en un solo mensaje
 
-Una sola tilde obliga al celular a usar otra codificación (UCS-2): el mensaje se parte cada 70 caracteres. En la prueba real, el chip rechazó la alerta partida, y el mismo texto sin tildes llegó. Por eso el SMS sale sin tildes, sin ñ y sin emojis ("río" pasa a "rio", "Diríjase" a "Dirijase"). Así una alerta de hasta 160 caracteres cabe en un solo mensaje. Si es más larga, se manda en varias partes, sin cortar la instrucción. El nivel sigue escrito en palabras ("ALERTA NARANJA"). WhatsApp, el correo, la web, la radio y el altavoz conservan las tildes.
+- **Sin tildes:** una sola tilde obliga al celular a usar otra codificación (UCS-2) y el mensaje se parte cada 70 caracteres. Por eso el SMS sale sin tildes, sin ñ y sin emojis ("río" pasa a "rio").
+- **Hasta 160 caracteres:** un SMS más largo se manda en varias partes, y en las pruebas reales el chip **rechazó o perdió los SMS partidos** (27/11: `RESULT_ERROR_GENERIC_FAILURE`; 30/11: una alerta de 237 caracteres figuró "Sent" y no llegó). El SMS de una alerta siempre cabe en un mensaje: lleva el nivel en palabras, el lugar y la primera instrucción, y suma más instrucciones si caben. Si no alcanza, se acorta el titular, nunca antes que la instrucción. El nivel no se repite: "ALERTA NARANJA: Alerta naranja por crecida…" queda "ALERTA NARANJA: Crecida…".
+- Ejemplo real: `ACTUALIZACION. ALERTA NARANJA: Crecida del rio Pirai en El Torno. Dirijase de inmediato a la zona alta o al punto de encuentro de su comunidad.`
+- El texto completo (descripción, todas las instrucciones, zona y vigencia) sale por WhatsApp, email, la web pública y la radio.
 
 ## Qué pasa si algo falla
 

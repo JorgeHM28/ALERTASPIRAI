@@ -6,7 +6,7 @@ Sprint 3. Cómo se prueba el sistema, qué cubre cada prueba, cómo se mide y qu
 
 | Control | Herramienta | Resultado (27/11/2026) |
 |---|---|---|
-| Pruebas unitarias y de integración | xUnit, EF Core en memoria | 259 pruebas, todas pasan |
+| Pruebas unitarias y de integración | xUnit, EF Core en memoria | 262 pruebas, todas pasan |
 | Pruebas de la API real | Colección Postman (CLI) contra PostgreSQL/PostGIS | 151 peticiones y 337 aserciones, 0 fallas. Se puede correr dos veces seguidas (la segunda da 336, porque una prueba acepta "ya estaba hecho") |
 | Cobertura de código | coverlet (`tests/cobertura.runsettings`) | 81,4 % de líneas y 76,5 % de ramas (Domain 87,2 %, Application 81,0 %, Infrastructure 72,3 %) |
 | Análisis estático .NET | Analizadores de .NET, conjunto recomendado (`Directory.Build.props`) | 0 avisos; en CI se compila con `-warnaserror` |
@@ -92,6 +92,12 @@ Están en `.editorconfig`, cada una con su motivo:
 | 6 | El nombre de zona se comparaba en minúsculas según la configuración regional. | Analizadores CA1304 y CA1311 | Diccionario sin distinción de mayúsculas (`OrdinalIgnoreCase`) y minúsculas invariantes. |
 | 7 | El login y el registro aceptaban intentos sin límite (fuerza bruta, cuentas masivas). | Revisión de seguridad | Límite por IP (`LimiteAcceso:PorMinuto`, 10 por defecto). |
 | 8 | La cola SMS reintentaba dentro de la misma llamada con esperas de medio segundo; con los 60 s que pide RNF-08 habría bloqueado la cola. | Revisión de RNF-08 | El reintento lo agenda la cola persistente (`EnvioSms.ProximoIntento`). |
+
+### Prueba completa con los canales reales (30/11/2026)
+
+| # | Defecto | Corrección | Prueba |
+|---|---|---|---|
+| 19 | En la prueba desde la app, el SMS de 237 caracteres se mandó en 2 partes; el celular lo marcó "Sent" (más de 25 s) pero no llegó, igual que la alerta partida del 27/11. WhatsApp, email y web sí llegaron. | El SMS de una alerta cabe siempre en un mensaje de 160 caracteres (nivel, lugar y primera instrucción; se acorta el titular antes que la instrucción) y no repite el nivel. El margen tras "Sent" sube a 60 s y la espera total a 120 s. | `TextoSmsTests` |
 
 ### Revisión del audio de radio (30/11/2026)
 

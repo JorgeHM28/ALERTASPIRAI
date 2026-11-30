@@ -50,14 +50,14 @@ public sealed class OpcionesSmsGateway
     /// </summary>
     public bool ConfirmarEnvio { get; set; } = true;
     /// <summary>Tiempo máximo para que el celular informe el resultado. En las pruebas reales el fallo llegó a los 47 s.</summary>
-    public int TiempoConfirmacionSegundos { get; set; } = 90;
+    public int TiempoConfirmacionSegundos { get; set; } = 120;
     /// <summary>Cada cuánto se consulta el estado.</summary>
     public int IntervaloConsultaSegundos { get; set; } = 3;
     /// <summary>
     /// "Sent" no siempre es final: en la prueba real pasó a "Failed" 15 s después. Se espera este margen antes de darlo
-    /// por enviado ("Delivered" sí es final).
+    /// por enviado ("Delivered" sí es final). En la prueba del 30/11 un SMS partido figuró "Sent" más de 25 s y no llegó.
     /// </summary>
-    public int MargenTrasEnviadoSegundos { get; set; } = 25;
+    public int MargenTrasEnviadoSegundos { get; set; } = 60;
 }
 
 public sealed class OpcionesTwilio
