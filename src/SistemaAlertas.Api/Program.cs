@@ -107,9 +107,8 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
 
-// La salud también dice por dónde salen los SMS: la colección Postman se detiene si saldrían SMS reales sin restricción.
-app.MapGet("/api/salud", async (AlertasDbContext db, SistemaAlertas.Application.Difusion.Sms.IEmisorSms sms,
-        SistemaAlertas.Application.Difusion.Sms.OpcionesSms opcionesSms) =>
+// La salud también dice por dónde salen los SMS: la colección Postman se detiene si saldrían SMS reales.
+app.MapGet("/api/salud", async (AlertasDbContext db, SistemaAlertas.Application.Difusion.Sms.IEmisorSms sms) =>
     Results.Ok(new
     {
         estado = "ok",
@@ -118,8 +117,7 @@ app.MapGet("/api/salud", async (AlertasDbContext db, SistemaAlertas.Application.
         sms = new
         {
             proveedor = sms.Proveedor,
-            enviaReal = sms.EnviaReal,
-            numerosPermitidos = opcionesSms.NumerosPermitidos.Count(n => !string.IsNullOrWhiteSpace(n))
+            enviaReal = sms.EnviaReal
         }
     }));
 

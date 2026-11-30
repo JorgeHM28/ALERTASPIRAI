@@ -43,7 +43,7 @@ public static class RegistroSms
 
         services.AddSingleton<IBitacoraEnvios, BitacoraEnviosEnMemoria>();
 
-        // Decorator: la cadena se arma a mano, de afuera hacia adentro: bitácora → números permitidos → modo prueba → proveedor (Adapter).
+        // Decorator: la cadena se arma a mano, de afuera hacia adentro: bitácora → modo prueba → proveedor (Adapter).
         // Sprint 3: los reintentos de RNF-08 esperan 60 s entre intentos, así que ya no los hace EmisorConReintentos
         // dentro de la misma llamada (bloquearía la cola): los agenda la cola persistente (EnvioSms.RegistrarIntento).
         // Cada intento queda en la bitácora; el modo prueba va antes del proveedor para que un aviso de prueba no salga.
@@ -55,9 +55,7 @@ public static class RegistroSms
                 ModoSms.SmsGateway => sp.GetRequiredService<SmsGatewayEmisor>(),
                 _ => sp.GetRequiredService<SimuladorEmisor>()
             };
-            return new EmisorConBitacora(
-                new EmisorNumerosPermitidos(new EmisorModoPrueba(proveedor), opciones.NumerosPermitidos),
-                sp.GetRequiredService<IBitacoraEnvios>());
+            return new EmisorConBitacora(new EmisorModoPrueba(proveedor), sp.GetRequiredService<IBitacoraEnvios>());
         });
         return services;
     }

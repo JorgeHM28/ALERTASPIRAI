@@ -6,7 +6,7 @@ Sprint 3. Cómo se prueba el sistema, qué cubre cada prueba, cómo se mide y qu
 
 | Control | Herramienta | Resultado (27/11/2026) |
 |---|---|---|
-| Pruebas unitarias y de integración | xUnit, EF Core en memoria | 263 pruebas, todas pasan |
+| Pruebas unitarias y de integración | xUnit, EF Core en memoria | 259 pruebas, todas pasan |
 | Pruebas de la API real | Colección Postman (CLI) contra PostgreSQL/PostGIS | 151 peticiones y 337 aserciones, 0 fallas. Se puede correr dos veces seguidas (la segunda da 336, porque una prueba acepta "ya estaba hecho") |
 | Cobertura de código | coverlet (`tests/cobertura.runsettings`) | 81,4 % de líneas y 76,5 % de ramas (Domain 87,2 %, Application 81,0 %, Infrastructure 72,3 %) |
 | Análisis estático .NET | Analizadores de .NET, conjunto recomendado (`Directory.Build.props`) | 0 avisos; en CI se compila con `-warnaserror` |

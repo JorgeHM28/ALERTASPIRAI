@@ -13,12 +13,11 @@ Para que la API arranque **en modo celular** sin pasar variables, pongan los dat
 ```json
 "Sms": {
   "Modo": "SmsGateway",
-  "NumerosPermitidos": [ "+5917xxxxxxx" ],
   "SmsGateway": { "Url": "http://IP-DEL-CELULAR:8080", "Usuario": "sms", "Contrasena": "la-de-la-app" }
 }
 ```
 
-o en el `.env` para Docker (`SMS_MODO`, `SMS_GATEWAY_URL`, `SMS_GATEWAY_USUARIO`, `SMS_GATEWAY_CONTRASENA` y `SMS_NUMERO_PERMITIDO`). Después:
+o en el `.env` para Docker (`SMS_MODO`, `SMS_GATEWAY_URL`, `SMS_GATEWAY_USUARIO` y `SMS_GATEWAY_CONTRASENA`). Después:
 
 ```bash
 dotnet run --project src/SistemaAlertas.Api --launch-profile http
@@ -26,9 +25,9 @@ dotnet run --project src/SistemaAlertas.Api --launch-profile http
 docker compose up -d --build
 ```
 
-- **Ojo: este archivo hoy no trae la sección `Sms`**, así que `dotnet run` arranca con el simulador. Mientras nadie agregue `Modo`, `Url`, `Usuario` y `Contrasena`, no sale ningún SMS real. Si la agregan, la contraseña queda en el historial de git (ver el aviso de abajo).
-- **La colección Postman no corre contra el celular sin restricción.** Su primera petición (`/api/salud`) revisa por dónde salen los SMS: si el proveedor envía de verdad y la lista de números permitidos está vacía, falla y detiene la colección antes de crear contactos o difundir. Para correrla, usen el simulador o llenen `Sms:NumerosPermitidos`.
-- **Solo reciben SMS los números del equipo** (`Sms:NumerosPermitidos`). Cualquier otro número queda **Bloqueado** con el motivo "Número fuera de la lista de prueba" y no sale. Así, correr la colección Postman en la PC no manda alertas a los números de ejemplo, que pueden ser de otras personas. Con la lista vacía no hay restricción: **con el celular conectado, no la dejen vacía**.
+- **Sin la sección `Sms` en ese archivo, `dotnet run` arranca con el simulador** y no sale ningún SMS real. Con la sección puesta, la API arranca en modo celular. La contraseña queda en el historial de git si la suben (ver el aviso de abajo).
+- **No hay lista de números permitidos:** con el celular conectado, **cualquier contacto activo y autorizado de la lista de destinos recibe el SMS**. Eso permite agregar contactos nuevos de las comunidades sin tocar ningún archivo. Cuidado con los contactos de demostración (`Semilla:DatosDemo`) y con los números de ejemplo de la colección Postman: son números con formato válido y, si existen, el SMS les llega.
+- **La colección Postman no corre contra el celular.** Su primera petición (`/api/salud`) revisa por dónde salen los SMS: si el proveedor envía de verdad, falla y detiene la colección antes de crear contactos o difundir. Para correrla, usen el simulador (`Sms__Modo=Simulador`).
 - **GitHub Actions** arranca la API con `Sms__Modo=Simulador`: desde GitHub no se alcanza el celular.
 - **Para volver al simulador en la PC:** `Sms__Modo=Simulador dotnet run --project src/SistemaAlertas.Api --launch-profile http`, o `SMS_MODO=Simulador` en el `.env` con Docker.
 - **Aviso:** si la contraseña del celular se sube en `appsettings.Development.json`, queda en el historial de git. El repositorio es privado; si alguna vez se hace público o se comparte fuera del equipo, cambien la contraseña en la app.

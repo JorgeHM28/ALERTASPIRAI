@@ -37,7 +37,6 @@ services:
       Sms__SmsGateway__Url: ${SMS_GATEWAY_URL:-}
       Sms__SmsGateway__Usuario: ${SMS_GATEWAY_USUARIO:-}
       Sms__SmsGateway__Contrasena: ${SMS_GATEWAY_CONTRASENA:-}
-      Sms__NumerosPermitidos__0: ${SMS_NUMERO_PERMITIDO:-}
       # WhatsApp a un grupo (WAHA) y Email (SMTP): apagados si faltan datos. Ver docs/whatsapp-email.md.
       WhatsApp__Url: ${WHATSAPP_URL:-}
       WhatsApp__ApiKey: ${WAHA_API_KEY:-}
