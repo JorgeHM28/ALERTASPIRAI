@@ -8,6 +8,7 @@ using SistemaAlertas.Api.Comun;
 using SistemaAlertas.Application;
 using SistemaAlertas.Application.Abstracciones;
 using SistemaAlertas.Application.Avisos;
+using SistemaAlertas.Application.Difusion.Canales;
 using SistemaAlertas.Application.Mensajes;
 using SistemaAlertas.Application.Usuarios;
 using SistemaAlertas.Infrastructure;
@@ -45,12 +46,18 @@ options.AddOperationTransformer((operation, context, _) =>
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ManejadorErrores>();
 
+builder.Services.AddHttpClient("Radio");
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<IUsuarioActual, UsuarioActualHttp>();
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddSingleton(builder.Configuration.GetSection(OpcionesCap.Seccion).Get<OpcionesCap>() ?? new OpcionesCap());
-builder.Services.AddSingleton(builder.Configuration.GetSection(OpcionesDestinos.Seccion).Get<OpcionesDestinos>() ?? new OpcionesDestinos());
+var opcionesDestinos = builder.Configuration.GetSection(OpcionesDestinos.Seccion).Get<OpcionesDestinos>() ?? new OpcionesDestinos();
+// El correo es un canal aprobado cuando el servidor tiene configurado el envío por SMTP.
+var opcionesEmail = builder.Configuration.GetSection(OpcionesEmail.Seccion).Get<OpcionesEmail>() ?? new OpcionesEmail();
+if (opcionesEmail.Habilitado && !opcionesDestinos.CanalesAprobados.Contains(SistemaAlertas.Domain.Comunidades.TipoCanal.Email))
+    opcionesDestinos.CanalesAprobados.Add(SistemaAlertas.Domain.Comunidades.TipoCanal.Email);
+builder.Services.AddSingleton(opcionesDestinos);
 
 // RF-13: autenticación con JWT y autorización por rol.
 var jwt = builder.Configuration.GetSection(OpcionesJwt.Seccion).Get<OpcionesJwt>()!;
@@ -77,6 +84,8 @@ builder.Services.AddAuthorization(o =>
 builder.Services.AddHostedService<RevisionVigenciaAvisos>();
 builder.Services.AddHostedService<ProcesadorColaSms>();
 
+builder.Services.AddLimitesPeticiones(builder.Configuration);
+
 builder.Services.AddCors(options =>
     options.AddPolicy("Frontend", policy => policy
         .WithOrigins(builder.Configuration.GetSection("Cors:Origenes").Get<string[]>() ?? ["http://localhost:5173"])
@@ -93,6 +102,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseCors("Frontend");
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
@@ -112,6 +122,9 @@ if (app.Configuration.GetValue("BaseDeDatos:MigrarAlIniciar", true))
     var contrasenaAprobador = app.Configuration["Semilla:ContrasenaAprobador"];
     if (!string.IsNullOrWhiteSpace(contrasenaAprobador))
         await scope.ServiceProvider.GetRequiredService<ServicioUsuarios>().SembrarAprobadorDemoAsync(contrasenaAprobador, default);
+    var contrasenaOperador = app.Configuration["Semilla:ContrasenaOperador"];
+    if (!string.IsNullOrWhiteSpace(contrasenaOperador))
+        await scope.ServiceProvider.GetRequiredService<ServicioUsuarios>().SembrarOperadorDemoAsync(contrasenaOperador, default);
 }
 
 app.Run();

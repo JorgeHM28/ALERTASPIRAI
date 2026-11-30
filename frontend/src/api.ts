@@ -4,7 +4,7 @@ const CLAVE_SESION = 'sat-pirai-sesion'
 export type Rol = 'Administrador' | 'Operador' | 'Aprobador' | 'Consulta'
 export type NivelRiesgo = 'Bajo' | 'Medio' | 'Alto' | 'MuyAlto'
 export const ETIQUETA_NIVEL_RIESGO: Record<NivelRiesgo, string> = { Bajo: 'Bajo', Medio: 'Medio', Alto: 'Alto', MuyAlto: 'Muy alto' }
-export type TipoCanal = 'Sms' | 'WhatsApp' | 'Llamada' | 'Email' | 'Radio'
+export type TipoCanal = 'Sms' | 'WhatsApp' | 'Email' | 'Radio'
 export type Permiso = 'Lectura' | 'Edicion' | 'Aprobacion' | 'Administracion'
 
 export interface Usuario {
@@ -84,8 +84,34 @@ export interface ListaDestinos {
   destinos: DestinoVista[]; pendientes: { comunidadId: string; comunidad: string; motivo: string }[]
 }
 export interface ResultadoDifusion {
-  versionId: string; esPrueba: boolean; publicadoEnWeb: boolean; urlWeb: string | null; trabajosSms: number
-  tareasManuales: { canal: string }[]; incidencias: { canal: string; detalle: string }[]
+  versionId: string; esPrueba: boolean; capEmitidoId: string; sha256: string; publicadoEnWeb: boolean; urlWeb: string | null
+  trabajosSms: number; tareasManuales: number; incidencias: { canal: string; detalle: string }[]; trabajosDetenidos: number
+  enviosWhatsApp: number; enviosEmail: number
+}
+// RF-08: seguimiento de la difusión.
+export type EstadoTrabajo = 'Pendiente' | 'Enviado' | 'Fallido' | 'Bloqueado' | 'Confirmada' | 'NoRealizada' | 'Cancelado'
+export type CanalDifusion = 'Sms' | 'Radio' | 'Altavoz' | 'RedesSociales' | 'WhatsApp' | 'Email'
+export interface ConteoEstados { total: number; pendientes: number; enviados: number; fallidos: number; bloqueados: number; confirmadas: number; noRealizadas: number; cancelados: number; terminados: number }
+export interface SeguimientoResumen {
+  versionId: string; avisoId: string; numero: number; tipo: string; titular: string; esPrueba: boolean; difundidaEn: string
+  sms: ConteoEstados; tareas: ConteoEstados; avance: number; completo: boolean
+  whatsApp: ConteoEstados | null; email: ConteoEstados | null
+}
+export interface TareaVista {
+  id: string; canal: CanalDifusion; comunidadId: string | null; comunidad: string | null; estado: EstadoTrabajo; textoLegible: string
+  observacion: string | null; confirmadoPor: string | null; creadaEn: string; resultadoEn: string | null; resultado: string | null
+}
+export interface EnvioSmsVista {
+  id: string; comunidad: string | null; destino: string; estado: EstadoTrabajo; intentos: number; codigoProveedor: string | null
+  ultimoError: string | null; proximoIntento: string | null; resultadoEn: string | null; resultado: string | null
+  canal: CanalDifusion
+}
+export interface SeguimientoDetalle {
+  resumen: SeguimientoResumen
+  cap: { id: string; identificador: string; tipo: string; estado: string; enviado: string; sha256: string; valido: boolean; emitidoEn: string } | null
+  publicadaWebEn: string | null
+  comunidades: { comunidadId: string | null; comunidad: string; municipio: string | null; sms: ConteoEstados; altavoz: EstadoTrabajo | null }[]
+  tareas: TareaVista[]; envios: EnvioSmsVista[]; smsTerminadosEn: string | null; dentroDeMeta: boolean | null; actualizadoEn: string
 }
 export interface AvisoPublico {
   id: string; numero: number; tipo: TipoMensaje; nivel: Nivel; evento: string; titular: string | null
@@ -149,6 +175,7 @@ export async function api<T>(ruta: string, opciones: RequestInit & { json?: unkn
   }
   if (r.status === 204) return undefined as T
   const tipo = r.headers.get('Content-Type') ?? ''
+  if (tipo.startsWith('audio/')) return r.blob() as Promise<T>
   return (tipo.includes('json') ? r.json() : r.text()) as Promise<T>
 }
 

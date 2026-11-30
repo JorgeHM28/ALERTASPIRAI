@@ -1,3 +1,4 @@
+using SistemaAlertas.Domain.Difusion;
 using Microsoft.EntityFrameworkCore;
 using SistemaAlertas.Domain.Avisos;
 using SistemaAlertas.Domain.Comunidades;
@@ -19,5 +20,20 @@ public interface IAppDbContext
     DbSet<VersionMensaje> VersionesMensaje { get; }
     DbSet<ListaDestinos> ListasDestinos { get; }
     DbSet<ProtocoloOficial> Protocolos { get; }
+    DbSet<CapEmitido> CapsEmitidos { get; }
+    DbSet<TrabajoDifusion> TrabajosDifusion { get; }
+    DbSet<RegistroEventoAviso> EventosAviso { get; }
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Guarda y, si falla, deja de seguir los cambios pendientes: así un canal de difusión que falla no arrastra
+    /// su error a los canales siguientes, que comparten el mismo contexto.
+    /// </summary>
+    async Task GuardarODescartarAsync(CancellationToken ct = default)
+    {
+        try { await SaveChangesAsync(ct); }
+        catch { DescartarCambios(); throw; }
+    }
+
+    void DescartarCambios();
 }

@@ -17,6 +17,7 @@ public static class DependencyInjection
         // El contenedor garantiza una única instancia sin el Singleton clásico (constructor privado + Instance estático).
         services.AddSingleton<IImportadorAviso, ImportadorCapXml>();
         services.AddSingleton<IImportadorAviso, ImportadorCapJson>();
+        services.AddSingleton<IImportadorAviso, ImportadorCapExcel>();
         services.AddSingleton<IFabricaImportadores, FabricaImportadores>();
 
         // Facade del subsistema CAP: importar, generar y validar.
@@ -37,15 +38,19 @@ public static class DependencyInjection
 
         // Strategy: una redacción por canal manual.
         foreach (var redaccion in RedaccionesCanal.PorDefecto)
-            services.AddSingleton(typeof(IRedaccionCanal), redaccion);
+            services.AddSingleton<IRedaccionCanal>(redaccion);
 
         // Command: un comando por canal, en el orden en que se ejecutan. Agregar un canal es una línea más.
+        services.AddScoped<IComandoDifusion, DetenerDespachosAnteriores>();
         services.AddScoped<IComandoDifusion, PublicarEnWeb>();
         services.AddScoped<IComandoDifusion, EncolarSms>();
+        services.AddScoped<IComandoDifusion, EncolarWhatsApp>();
+        services.AddScoped<IComandoDifusion, EncolarEmail>();
         services.AddScoped<IComandoDifusion, CrearTareasManuales>();
 
         // Facade de RF-04 e invocador de los comandos: una llamada difunde por todos los canales.
         services.AddScoped<IServicioDifusion, ServicioDifusion>();
+        services.AddScoped<ServicioSeguimiento>();
         return services;
     }
 }

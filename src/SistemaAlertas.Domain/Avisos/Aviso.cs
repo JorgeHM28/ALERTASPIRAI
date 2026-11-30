@@ -45,10 +45,12 @@ public class Aviso : Entidad
 
     /// <summary>Documento tal como llegó, byte a byte (XML oficial o JSON exacto). Null en los avisos manuales.</summary>
     public string? ContenidoOriginal { get; private set; }
-    /// <summary>Tipo MIME del original: application/xml o application/json.</summary>
+    /// <summary>Tipo MIME del original: application/xml, application/json o el de Excel (.xlsx, guardado en base64).</summary>
     public string? TipoContenidoOriginal { get; private set; }
     /// <summary>SHA-256 del original en UTF-8, para comprobar que no se alteró.</summary>
     public string? HashOriginal { get; private set; }
+
+    public const string TipoExcel = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
     // Aptitud para difusión: se evalúa al registrar el aviso y cada vez que vence.
     public bool Incompleto { get; private set; }
@@ -66,7 +68,7 @@ public class Aviso : Entidad
     public Aviso(MensajeCap mensaje, FormatoAviso formato, string xmlCap, Geometry? area, Guid registradoPorId,
         string? contenidoOriginal = null)
     {
-        var info = mensaje.Infos.FirstOrDefault()
+        var info = (mensaje.Infos.Count > 0 ? mensaje.Infos[0] : null)
             ?? throw new ExcepcionDominio("El aviso necesita al menos un bloque <info>.");
         IdentificadorCap = mensaje.Identifier;
         Remitente = mensaje.Sender;
@@ -93,8 +95,15 @@ public class Aviso : Entidad
         if (contenidoOriginal is not null)
         {
             ContenidoOriginal = contenidoOriginal;
-            TipoContenidoOriginal = formato == FormatoAviso.CapJson ? "application/json" : "application/xml";
-            HashOriginal = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(contenidoOriginal)));
+            TipoContenidoOriginal = formato switch
+            {
+                FormatoAviso.CapJson => "application/json",
+                FormatoAviso.Excel => TipoExcel,
+                _ => "application/xml"
+            };
+            // El hash del Excel se calcula sobre el archivo (los bytes), no sobre su texto en base64.
+            var bytes = formato == FormatoAviso.Excel ? Convert.FromBase64String(contenidoOriginal.Trim()) : Encoding.UTF8.GetBytes(contenidoOriginal);
+            HashOriginal = Convert.ToHexStringLower(SHA256.HashData(bytes));
         }
         EvaluarAptitud(DateTimeOffset.UtcNow);
     }
@@ -123,6 +132,7 @@ public class Aviso : Entidad
         if (referenciado.Remitente != Remitente)
             throw new ExcepcionDominio("Referencia incoherente: el aviso referenciado es de otro remitente.");
         CadenaId = referenciado.CadenaId ?? referenciado.Id;
+        EvaluarAptitud(DateTimeOffset.UtcNow);
     }
 
     /// <summary>
@@ -159,21 +169,29 @@ public class Aviso : Entidad
     /// Decide si el aviso puede difundirse y deja registrados los motivos si no.
     /// Incompleto: le falta algo que la población necesita (titular o descripción, instrucción, área, expiración).
     /// Vencido: ya pasó su fecha de expiración. Devuelve true si cambió el resultado.
+    /// Un Cancel sí se difunde: la población debe saber que la alerta terminó. No necesita expiración, área ni instrucción
+    /// propias (las toma de la versión que cancela, o una instrucción de cierre), igual que al prepararlo.
     /// </summary>
     public bool EvaluarAptitud(DateTimeOffset ahora)
     {
+        var esCancel = TipoMensaje == TipoMensajeCap.Cancel;
         var faltantes = new List<string>();
         if (string.IsNullOrWhiteSpace(Titular) && string.IsNullOrWhiteSpace(Descripcion)) faltantes.Add("Falta el titular o la descripción.");
-        if (string.IsNullOrWhiteSpace(Instruccion)) faltantes.Add("Falta la instrucción a la población.");
-        if (Area is null || Area.IsEmpty) faltantes.Add("Falta el área afectada (polígono).");
-        if (Expira is null) faltantes.Add("Falta la fecha de expiración.");
+        if (!esCancel)
+        {
+            if (string.IsNullOrWhiteSpace(Instruccion)) faltantes.Add("Falta la instrucción a la población.");
+            if (Area is null || Area.IsEmpty) faltantes.Add("Falta el área afectada (polígono).");
+            if (Expira is null) faltantes.Add("Falta la fecha de expiración.");
+        }
 
-        var vencido = Expira is { } e && e <= ahora;
+        var vencido = !esCancel && Expira is { } e && e <= ahora;
         var motivos = new List<string>(faltantes);
         if (vencido) motivos.Add($"Vencido: expiró el {Expira!.Value.ToUniversalTime():yyyy-MM-dd HH:mm} UTC.");
         if (EstadoCap != EstadoCap.Actual) motivos.Add($"El CAP tiene status {EstadoCap}: no es un aviso real.");
-        if (TipoMensaje is TipoMensajeCap.Cancel or TipoMensajeCap.Ack or TipoMensajeCap.Error)
+        if (TipoMensaje is TipoMensajeCap.Ack or TipoMensajeCap.Error)
             motivos.Add($"Un mensaje {TipoMensaje} no se difunde a la población.");
+        if (esCancel && CadenaId is null)
+            motivos.Add($"Referencia inexistente: el aviso que cancela ({Referencias ?? "sin <references>"}) no está registrado.");
         if (Estado == EstadoAviso.Descartado) motivos.Add("El aviso fue descartado.");
 
         var cambio = AptitudEvaluadaEn <= SinEvaluar || Incompleto != faltantes.Count > 0 || Vencido != vencido
