@@ -1,0 +1,16 @@
+$kind: http-request
+name: 'RNF-01: disponibilidad medida y periodos sin servicio'
+method: GET
+url: '{{baseUrl}}/api/disponibilidad?dias=30'
+order: 1700
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('responde 200', () => pm.response.to.have.status(200));
+      const d = pm.response.json();
+      pm.test('informa el porcentaje y los periodos', () => {
+        pm.expect(d.porcentaje).to.be.within(0, 100);
+        pm.expect(d.periodos).to.be.an('array');
+        pm.expect(d.horasMedidas).to.be.a('number');
+      });

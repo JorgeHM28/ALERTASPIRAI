@@ -1,0 +1,18 @@
+$kind: http-request
+name: 'RF-12: un canal sin responsable se rechaza'
+method: PUT
+url: '{{baseUrl}}/api/comunidades/{{comunidadId}}/canales'
+order: 6200
+headers:
+  - key: Content-Type
+    value: 'application/json'
+body:
+  type: json
+  content: |-
+    [ { "tipo": "Altavoz", "descripcion": null, "responsable": " ", "contactoResponsable": null, "acordado": false } ]
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('responde 400', () => pm.response.to.have.status(400));
+      pm.test('pide el responsable', () => pm.expect(pm.response.json().detail).to.include('responsable'));

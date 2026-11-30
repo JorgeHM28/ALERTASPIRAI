@@ -24,6 +24,10 @@ scripts:
       pm.test('cada SMS está pendiente, enviado, fallido, bloqueado o cancelado', () =>
         d.envios.forEach(e => pm.expect(['Pendiente', 'Enviado', 'Fallido', 'Bloqueado', 'Cancelado']).to.include(e.estado)));
       pm.test('RF-08: trae la hora de actualización', () => pm.expect(d.actualizadoEn).to.be.a('string'));
+      pm.test('RNF-02: mide la preparación del despacho aparte de la entrega', () => {
+        pm.expect(d.preparacionSegundos).to.be.a('number');
+        pm.expect(d.preparacionDentroDeMeta).to.eql(true);
+      });
       const radio = d.tareas.find(t => t.canal === 'Radio' && t.estado === 'Pendiente') || d.tareas.find(t => t.canal === 'Radio');
       pm.collectionVariables.set('tareaRadioId', radio.id);
       const redes = d.tareas.find(t => t.canal === 'RedesSociales');

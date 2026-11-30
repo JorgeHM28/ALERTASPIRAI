@@ -82,6 +82,7 @@ builder.Services.AddAuthorization(o =>
 });
 builder.Services.AddHostedService<RevisionVigenciaAvisos>();
 builder.Services.AddHostedService<ProcesadorColaSms>();
+builder.Services.AddHostedService<MonitorDisponibilidad>();
 
 builder.Services.AddLimitesPeticiones(builder.Configuration);
 

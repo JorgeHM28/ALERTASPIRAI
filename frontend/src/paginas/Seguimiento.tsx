@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { CheckCircle2, Download, RefreshCw, XCircle } from 'lucide-react'
 import {
-  api, descargarTexto, fecha, puedeEditar,
+  api, descargarTexto, fecha, puedeEditar, type InformeDisponibilidad,
   type CanalDifusion, type ConteoEstados, type EstadoTrabajo, type Rol, type SeguimientoDetalle, type SeguimientoResumen, type TareaVista,
 } from '../api'
 import { Alert } from '../components/ui/Alert'
@@ -70,6 +70,7 @@ export default function Seguimiento({ roles }: { roles: Rol[] }) {
       <button className="icon-button" onClick={cargar} aria-label="Actualizar ahora" title="Actualizar ahora"><RefreshCw size={17} /></button>
     </div>
     {error && <Alert tone="danger">{error}</Alert>}
+    <Disponibilidad />
     {!cargando && lista.length === 0 && !error && <Alert tone="info">Todavía no se difundió ningún mensaje. Cuando un aprobador difunda una versión, su avance aparece aquí.</Alert>}
 
     {lista.length > 0 && <div className="table-scroll"><table>
@@ -109,9 +110,12 @@ function Detalle({ d, editar, alCambiar }: { d: SeguimientoDetalle; editar: bool
       <div><dt>SMS</dt><dd><TextoConteo c={r.sms} /></dd></div>
       <div><dt>WhatsApp (grupos)</dt><dd>{r.whatsApp ? <TextoConteo c={r.whatsApp} /> : <span className="tenue">ninguno</span>}</dd></div>
       <div><dt>Email</dt><dd>{r.email ? <TextoConteo c={r.email} /> : <span className="tenue">ninguno</span>}</dd></div>
-      <div><dt>Meta de 5 minutos (RNF-02)</dt><dd>{d.dentroDeMeta === null
+      <div><dt>Preparación del despacho (RNF-02)</dt><dd>{d.preparacionSegundos === null ? '—'
+        : `${d.preparacionSegundos} s${d.preparacionDentroDeMeta ? ', dentro de la meta de 5 minutos' : ', fuera de la meta de 5 minutos'}`}
+        <br /><small className="tenue">Desde que se emite el CAP hasta que todos los envíos y tareas quedan creados. No incluye la entrega.</small></dd></div>
+      <div><dt>Entrega de los SMS</dt><dd>{d.dentroDeMeta === null
         ? (r.sms.total === 0 ? 'Sin SMS' : 'En curso')
-        : d.dentroDeMeta ? `Cumplida: terminó ${fecha(d.smsTerminadosEn)}` : `No cumplida: terminó ${fecha(d.smsTerminadosEn)}`}</dd></div>
+        : `${d.dentroDeMeta ? 'En menos de 5 minutos' : 'Pasó los 5 minutos'}: el último terminó ${fecha(d.smsTerminadosEn)}`}</dd></div>
     </dl>
 
     <h4>Por comunidad</h4>
@@ -181,7 +185,8 @@ function Tareas({ tareas, editar, alCambiar }: { tareas: TareaVista[]; editar: b
   return <ul className="lista-tareas">{tareas.map(t => <li key={t.id}>
     <div className="barra">
       <div><b>{NOMBRE_CANAL[t.canal]}{t.comunidad ? ` · ${t.comunidad}` : ''}</b> <Estado estado={t.estado} />
-        {t.confirmadoPor && <small className="tenue"> por {t.confirmadoPor}, {fecha(t.resultadoEn)}</small>}</div>
+        {t.confirmadoPor && <small className="tenue"> por {t.confirmadoPor}, {fecha(t.resultadoEn)}</small>}
+        {t.responsable && <div><small>Responsable en la comunidad: {t.responsable}</small></div>}</div>
       {editar && t.estado === 'Pendiente' && <div className="acciones">
         <button className="primario" onClick={() => { setAbierta({ id: t.id, modo: 'confirmar' }); setTexto('') }}><CheckCircle2 size={16} aria-hidden="true" />Realizada</button>
         <button onClick={() => { setAbierta({ id: t.id, modo: 'no-realizada' }); setTexto('') }}><XCircle size={16} aria-hidden="true" />No se pudo</button>
@@ -190,6 +195,7 @@ function Tareas({ tareas, editar, alCambiar }: { tareas: TareaVista[]; editar: b
     <p className="texto-tarea">{t.textoLegible}</p>
     {editar && t.canal === 'Radio' && t.estado === 'Pendiente' && <AudioRadio id={t.id} />}
     {t.observacion && <p className="tenue">Observación: {t.observacion}</p>}
+    <Evidencias tarea={t} editar={editar && t.estado !== 'Cancelado'} alCambiar={alCambiar} />
     {t.estado === 'Cancelado' && t.resultado && <p className="tenue">{t.resultado}</p>}
     {abierta?.id === t.id && <form onSubmit={cerrar} className="tarjeta interior">
       <label>{abierta.modo === 'confirmar' ? 'Observación (opcional)' : 'Motivo (obligatorio)'}
@@ -198,4 +204,49 @@ function Tareas({ tareas, editar, alCambiar }: { tareas: TareaVista[]; editar: b
       <div className="acciones"><button className="primario">Guardar</button><button type="button" onClick={() => setAbierta(null)}>Cancelar</button></div>
     </form>}
   </li>)}</ul>
+}
+
+/** RF-08: archivos que respaldan la tarea (foto, captura, audio o PDF, hasta 5 MB). */
+function Evidencias({ tarea, editar, alCambiar }: { tarea: TareaVista; editar: boolean; alCambiar: () => void }) {
+  const [subiendo, setSubiendo] = useState(false)
+  const [error, setError] = useState('')
+  const lista = tarea.evidencias ?? []
+  async function subir(archivo: File | undefined) {
+    if (!archivo) return
+    setSubiendo(true); setError('')
+    const datos = new FormData()
+    datos.append('archivo', archivo)
+    try { await api(`/api/difusion/tareas/${tarea.id}/evidencias`, { method: 'POST', body: datos }); alCambiar() }
+    catch (e) { setError(e instanceof Error ? e.message : 'No se pudo subir la evidencia.') }
+    finally { setSubiendo(false) }
+  }
+  async function abrir(id: string, nombre: string) {
+    const blob = await api<Blob>(`/api/difusion/evidencias/${id}`)
+    const url = URL.createObjectURL(blob)
+    Object.assign(document.createElement('a'), { href: url, download: nombre }).click()
+    URL.revokeObjectURL(url)
+  }
+  if (!editar && lista.length === 0) return null
+  return <div className="evidencias">
+    {lista.length > 0 && <p><b>Evidencias:</b> {lista.map((e, i) => <span key={e.id}>{i > 0 && ' · '}
+      <button className="row-link" onClick={() => abrir(e.id, e.nombreArchivo)}>{e.nombreArchivo}</button>
+      <small className="tenue"> ({Math.max(1, Math.round(e.tamano / 1024))} KB)</small></span>)}</p>}
+    {editar && <label className="tenue">{subiendo ? 'Subiendo…' : 'Agregar evidencia (foto, captura, audio o PDF, hasta 5 MB)'}
+      <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf,audio/mpeg,audio/mp4,audio/ogg" disabled={subiendo}
+        onChange={(e) => { subir(e.target.files?.[0]); e.target.value = '' }} /></label>}
+    {error && <Alert tone="danger">{error}</Alert>}
+  </div>
+}
+
+/** RNF-01: disponibilidad medida en los últimos 30 días y los periodos sin servicio. */
+function Disponibilidad() {
+  const [informe, setInforme] = useState<InformeDisponibilidad | null>(null)
+  useEffect(() => { api<InformeDisponibilidad>('/api/disponibilidad?dias=30').then(setInforme).catch(() => setInforme(null)) }, [])
+  if (!informe) return null
+  return <details className="tarjeta interior">
+    <summary>Disponibilidad del sistema (RNF-01): <b>{informe.porcentaje} %</b> en las últimas {informe.horasMedidas} horas medidas
+      {informe.periodos.length > 0 ? `, ${informe.periodos.length} periodo(s) sin servicio` : ', sin cortes'}</summary>
+    {informe.periodos.length === 0 ? <p className="tenue">No se registraron periodos sin servicio.</p>
+      : <ul>{informe.periodos.map((p) => <li key={p.inicio}>{fecha(p.inicio)} a {fecha(p.fin)} ({p.minutos} min): {p.motivo}</li>)}</ul>}
+  </details>
 }

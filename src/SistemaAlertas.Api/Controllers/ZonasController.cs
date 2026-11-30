@@ -14,6 +14,10 @@ public sealed record GuardarZona(string Nombre, string? Descripcion, NivelRiesgo
     string? FuenteInstitucional, string? ReferenciaDocumento, DateOnly? FechaDocumento);
 public sealed record ZonaDto(Guid Id, string Nombre, string? Descripcion, NivelRiesgo NivelRiesgo, double AreaKm2,
     int Comunidades, JsonElement Geometria, string? FuenteInstitucional, string? ReferenciaDocumento, DateOnly? FechaDocumento);
+/// <summary>RF-09: una forma anterior de la zona.</summary>
+public sealed record HistorialZonaDto(Guid Id, int Version, string Nombre, NivelRiesgo NivelRiesgo, double AreaKm2, JsonElement Geometria,
+    string? FuenteInstitucional, string? ReferenciaDocumento, DateOnly? FechaDocumento, DateTimeOffset VigenteDesde,
+    DateTimeOffset VigenteHasta, string Motivo, string? CambiadoPor);
 public sealed record ResultadoImportacionZonas(int Creadas, int Actualizadas, IReadOnlyList<string> Errores);
 
 /// <summary>RF-09: zonas de riesgo en GeoJSON.</summary>
@@ -78,6 +82,7 @@ public sealed class ZonasController(IAppDbContext db, IConversorGeoJson geoJson)
     {
         var zona = await db.Zonas.FindAsync([id], ct) ?? throw new KeyNotFoundException("Zona no encontrada.");
         await ValidarNombreUnico(dto.Nombre, id, ct);
+        await GuardarHistorialAsync(zona, "Edición", ct);
         zona.Actualizar(dto.Nombre, dto.Descripcion, dto.NivelRiesgo, geoJson.LeerGeometria(dto.Geometria),
             OrigenInstitucional.Desde(dto.FuenteInstitucional, dto.ReferenciaDocumento, dto.FechaDocumento));
         await db.SaveChangesAsync(ct);
@@ -95,6 +100,7 @@ public sealed class ZonasController(IAppDbContext db, IConversorGeoJson geoJson)
         var comunidades = await db.Comunidades.CountAsync(c => c.ZonaId == id, ct);
         if (comunidades > 0)
             throw new ExcepcionDominio($"La zona tiene {comunidades} comunidad(es). Muévelas o elimínalas antes de borrar la zona.");
+        await GuardarHistorialAsync(zona, "Eliminación", ct);
         db.Zonas.Remove(zona);
         await db.SaveChangesAsync(ct);
         return NoContent();
@@ -137,6 +143,7 @@ public sealed class ZonasController(IAppDbContext db, IConversorGeoJson geoJson)
 
                 if (existentes.TryGetValue(nombre.Trim(), out var zona))
                 {
+                    await GuardarHistorialAsync(zona, "Reimportación", ct);
                     zona.Actualizar(nombre, descripcion ?? zona.Descripcion, nivel, f.Geometria!, origen);
                     actualizadas++;
                 }
@@ -162,6 +169,30 @@ public sealed class ZonasController(IAppDbContext db, IConversorGeoJson geoJson)
         return new ResultadoImportacionZonas(creadas, actualizadas, errores);
     }
 
+    /// <summary>RF-09: formas anteriores de la zona, de la más reciente a la más antigua. Se conservan aunque la zona se borre.</summary>
+    [HttpGet("{id:guid}/historial")]
+    [ProducesResponseType(typeof(IEnumerable<HistorialZonaDto>), 200)]
+    public async Task<IEnumerable<HistorialZonaDto>> Historial(Guid id, CancellationToken ct)
+    {
+        var filas = await db.HistorialZonas.AsNoTracking().Where(h => h.ZonaId == id).OrderByDescending(h => h.Version).ToListAsync(ct);
+        var ids = filas.Select(h => h.CambiadoPorId).OfType<Guid>().Distinct().ToList();
+        var nombres = await db.Usuarios.AsNoTracking().Where(u => ids.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.NombreCompleto, ct);
+        return filas.Select(h => new HistorialZonaDto(h.Id, h.Version, h.Nombre, h.NivelRiesgo,
+            Math.Round(AreaKm2(h.Area), 2), geoJson.AGeoJson(h.Area), h.FuenteInstitucional, h.ReferenciaDocumento, h.FechaDocumento,
+            h.VigenteDesde, h.VigenteHasta, h.Motivo, h.CambiadoPorId is { } u ? nombres.GetValueOrDefault(u) : null));
+    }
+
+    /// <summary>Guarda cómo estaba la zona antes de cambiarla (RF-09: conservar su representación histórica).</summary>
+    private async Task GuardarHistorialAsync(Zona zona, string motivo, CancellationToken ct)
+    {
+        var anteriores = db.HistorialZonas.Where(h => h.ZonaId == zona.Id);
+        var version = await anteriores.CountAsync(ct) + 1;
+        var desde = await anteriores.OrderByDescending(h => h.Version).Select(h => (DateTimeOffset?)h.VigenteHasta).FirstOrDefaultAsync(ct)
+            ?? zona.CreadoEn;
+        db.HistorialZonas.Add(new HistorialZona(zona, version, desde, DateTimeOffset.UtcNow, motivo,
+            User.Identity?.IsAuthenticated == true ? User.Id() : null));
+    }
+
     private async Task ValidarNombreUnico(string nombre, Guid? excepto, CancellationToken ct)
     {
         var n = (nombre ?? string.Empty).Trim().ToLowerInvariant();
@@ -178,10 +209,12 @@ public sealed class ZonasController(IAppDbContext db, IConversorGeoJson geoJson)
             z.FuenteInstitucional, z.ReferenciaDocumento, z.FechaDocumento);
 
     /// <summary>Área aproximada en km² (proyección equirectangular local; suficiente para mostrar).</summary>
-    private static double AreaKm2(Zona z)
+    private static double AreaKm2(Zona z) => AreaKm2(z.Area);
+
+    private static double AreaKm2(NetTopologySuite.Geometries.Geometry area)
     {
-        var latMedia = z.Area.Centroid.Y * Math.PI / 180;
+        var latMedia = area.Centroid.Y * Math.PI / 180;
         const double kmPorGrado = 111.32;
-        return z.Area.Area * kmPorGrado * kmPorGrado * Math.Cos(latMedia);
+        return area.Area * kmPorGrado * kmPorGrado * Math.Cos(latMedia);
     }
 }

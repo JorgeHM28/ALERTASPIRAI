@@ -94,9 +94,14 @@ export default function Comunidades({ roles }: { roles: Rol[] }) {
 
       <div className="dos-columnas">
         <div>
+          {form && <p className="tenue">Toca el mapa en el lugar de la comunidad: la latitud y la longitud se llenan solas y queda marcado con un pin.</p>}
           <Mapa alto={300}
             capas={zonaSel.map((z) => ({ clave: z.id, geometria: z.geometria, color: COLOR_RIESGO[z.nivelRiesgo], etiqueta: z.nombre }))}
-            puntos={comunidades.filter((c) => c.latitud != null).map((c) => ({ clave: c.id, lat: c.latitud!, lon: c.longitud!, etiqueta: c.nombre }))} />
+            puntos={comunidades.filter((c) => c.latitud != null).map((c) => ({ clave: c.id, lat: c.latitud!, lon: c.longitud!, etiqueta: c.nombre }))}
+            alClicMapa={form ? (lat, lon) => setForm({ ...form, latitud: String(lat), longitud: String(lon) }) : undefined}
+            seleccion={form
+              ? (form.latitud && form.longitud ? { lat: Number(form.latitud), lon: Number(form.longitud) } : null)
+              : (detalle?.latitud != null && detalle.longitud != null ? { lat: detalle.latitud, lon: detalle.longitud } : null)} />
           <div className="table-scroll"><table>
             <thead><tr><th>Comunidad</th><th>Zona</th><th>Población</th><th>Contactos habilitados</th></tr></thead>
             <tbody>
@@ -128,6 +133,7 @@ export default function Comunidades({ roles }: { roles: Rol[] }) {
                 <label>Latitud<input type="number" step="any" value={form.latitud} onChange={(e) => setForm({ ...form, latitud: e.target.value })} /></label>
                 <label>Longitud<input type="number" step="any" value={form.longitud} onChange={(e) => setForm({ ...form, longitud: e.target.value })} /></label>
               </div>
+              <p className="tenue">{form.latitud && form.longitud ? 'Ubicación marcada en el mapa con el pin rojo. Puedes tocar otro punto para cambiarla.' : 'Toca el mapa para marcar la ubicación (o escríbela a mano).'}</p>
               <div className="acciones">
                 <button className="primario">Guardar</button>
                 <button type="button" onClick={() => setForm(null)}>Cancelar</button>
@@ -148,6 +154,7 @@ export default function Comunidades({ roles }: { roles: Rol[] }) {
                 </div>
               )}
               {detalle.sinCanal && <p className="error" role="status">Esta comunidad no tiene ningún contacto activo, autorizado y con canal: no recibirá alertas.</p>}
+              <CanalesComunidad comunidadId={detalle.id} editar={editar} />
               <h4>Contactos</h4>
               {(detalle.contactos ?? []).map((ct) => (
                 <EditorContacto key={ct.id} contacto={ct} editar={editar} alCambiar={(m) => { abrir(detalle.id); if (m) setAviso(m) }} />
@@ -285,4 +292,50 @@ function EditorContacto({ contacto, comunidadId, editar, alCambiar }: {
       {dialogo}
     </div>
   )
+}
+
+type TipoCanalComunidad = 'Altavoz' | 'Radio' | 'RedesSociales'
+interface CanalComunidadDto { tipo: TipoCanalComunidad; descripcion: string | null; responsable: string; contactoResponsable: string | null; acordado: boolean }
+const NOMBRE_CANAL_COMUNIDAD: Record<TipoCanalComunidad, string> = { Altavoz: 'Altavoz', Radio: 'Radio', RedesSociales: 'Redes sociales' }
+
+/** RF-12: canales con los que cuenta la comunidad (altavoz, radio, redes) y quién es el responsable de cada uno. */
+function CanalesComunidad({ comunidadId, editar }: { comunidadId: string; editar: boolean }) {
+  const [canales, setCanales] = useState<CanalComunidadDto[]>([])
+  const [editando, setEditando] = useState(false)
+  const [error, setError] = useState('')
+  useEffect(() => {
+    setEditando(false)
+    api<CanalComunidadDto[]>(`/api/comunidades/${comunidadId}/canales`).then(setCanales).catch(() => setCanales([]))
+  }, [comunidadId])
+  const cambiar = (i: number, cambio: Partial<CanalComunidadDto>) => setCanales(canales.map((c, j) => (j === i ? { ...c, ...cambio } : c)))
+  async function guardar() {
+    setError('')
+    try {
+      setCanales(await api<CanalComunidadDto[]>(`/api/comunidades/${comunidadId}/canales`, { method: 'PUT', json: canales }))
+      setEditando(false)
+    } catch (e) { setError(e instanceof Error ? e.message : 'No se pudo guardar.') }
+  }
+  return <section>
+    <h4>Canales de la comunidad</h4>
+    {!editando && (canales.length === 0
+      ? <p className="tenue">Sin canales registrados (altavoz, radio o redes) ni responsables.</p>
+      : <ul>{canales.map((c, i) => <li key={i}><b>{NOMBRE_CANAL_COMUNIDAD[c.tipo]}</b>{c.descripcion ? ` (${c.descripcion})` : ''}: {c.responsable}
+        {c.contactoResponsable ? `, ${c.contactoResponsable}` : ''}{c.acordado ? ' · acordado' : ' · sin acuerdo'}</li>)}</ul>)}
+    {editando && <div className="tarjeta interior">
+      {canales.map((c, i) => <div key={i} className="fila">
+        <label>Canal<select value={c.tipo} onChange={(e) => cambiar(i, { tipo: e.target.value as TipoCanalComunidad })}>
+          {(Object.keys(NOMBRE_CANAL_COMUNIDAD) as TipoCanalComunidad[]).map((t) => <option key={t} value={t}>{NOMBRE_CANAL_COMUNIDAD[t]}</option>)}
+        </select></label>
+        <label>Descripción<input value={c.descripcion ?? ''} placeholder="Ej.: altavoz de la plaza" onChange={(e) => cambiar(i, { descripcion: e.target.value })} /></label>
+        <label>Responsable<input required value={c.responsable} onChange={(e) => cambiar(i, { responsable: e.target.value })} /></label>
+        <label>Contacto<input value={c.contactoResponsable ?? ''} placeholder="Teléfono u otro" onChange={(e) => cambiar(i, { contactoResponsable: e.target.value })} /></label>
+        <label className="check"><input type="checkbox" checked={c.acordado} onChange={(e) => cambiar(i, { acordado: e.target.checked })} />Acordado</label>
+        <button type="button" className="peligro" onClick={() => setCanales(canales.filter((_, j) => j !== i))}>Quitar</button>
+      </div>)}
+      <button type="button" onClick={() => setCanales([...canales, { tipo: 'Altavoz', descripcion: null, responsable: '', contactoResponsable: null, acordado: false }])}>Agregar canal</button>
+      {error && <p className="error" role="status">{error}</p>}
+      <div className="acciones"><button className="primario" onClick={guardar}>Guardar canales</button><button type="button" onClick={() => setEditando(false)}>Cancelar</button></div>
+    </div>}
+    {editar && !editando && <button onClick={() => setEditando(true)}>Editar canales</button>}
+  </section>
 }

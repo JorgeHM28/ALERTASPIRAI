@@ -1,3 +1,4 @@
+using SistemaAlertas.Domain.Comun;
 using Microsoft.EntityFrameworkCore;
 using SistemaAlertas.Application.Abstracciones;
 using SistemaAlertas.Domain.Avisos;
@@ -24,6 +25,11 @@ public class AlertasDbContext(DbContextOptions<AlertasDbContext> options) : DbCo
     public DbSet<CapEmitido> CapsEmitidos => Set<CapEmitido>();
     public DbSet<TrabajoDifusion> TrabajosDifusion => Set<TrabajoDifusion>();
     public DbSet<RegistroEventoAviso> EventosAviso => Set<RegistroEventoAviso>();
+    public DbSet<HistorialZona> HistorialZonas => Set<HistorialZona>();
+    public DbSet<CanalComunidad> CanalesComunidad => Set<CanalComunidad>();
+    public DbSet<EvidenciaTarea> EvidenciasTarea => Set<EvidenciaTarea>();
+    public DbSet<PeriodoIndisponibilidad> PeriodosIndisponibilidad => Set<PeriodoIndisponibilidad>();
+    public DbSet<LatidoServicio> Latidos => Set<LatidoServicio>();
 
     public void DescartarCambios() => ChangeTracker.Clear();
 

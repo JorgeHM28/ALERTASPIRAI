@@ -652,3 +652,8 @@ h3[tabindex="-1"]:focus-visible { outline: 3px solid var(--primario); outline-of
 .lista-tareas > li { border: 1px solid var(--borde); border-radius: 12px; padding: .75rem 1rem; }
 .texto-tarea { margin: .5rem 0 0; white-space: pre-wrap; }
 tr[aria-selected="true"] td { background: color-mix(in srgb, var(--estado-aprobada-bg) 60%, transparent); }
+
+/* Mapa: texto alternativo (RNF-10) y elección de la ubicación con un clic. */
+.mapa-figura { margin: 0; }
+.mapa-elegible { cursor: crosshair; }
+.pin-mapa { background: none; border: none; }

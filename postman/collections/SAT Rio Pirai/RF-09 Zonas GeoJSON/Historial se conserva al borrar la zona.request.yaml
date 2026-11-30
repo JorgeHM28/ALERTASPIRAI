@@ -1,0 +1,11 @@
+$kind: http-request
+name: 'RF-09: el historial se conserva aunque la zona se borre'
+method: GET
+url: '{{baseUrl}}/api/zonas/{{zonaPruebaId}}/historial'
+order: 2750
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('responde 200', () => pm.response.to.have.status(200));
+      pm.test('la última versión registra la eliminación', () => pm.expect(pm.response.json()[0].motivo).to.eql('Eliminación'));

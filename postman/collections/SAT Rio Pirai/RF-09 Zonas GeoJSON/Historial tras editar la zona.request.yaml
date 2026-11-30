@@ -1,0 +1,17 @@
+$kind: http-request
+name: 'RF-09: el historial guarda la forma anterior al editar'
+method: GET
+url: '{{baseUrl}}/api/zonas/{{zonaPruebaId}}/historial'
+order: 2350
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('responde 200', () => pm.response.to.have.status(200));
+      const h = pm.response.json();
+      pm.test('hay al menos una versión anterior', () => pm.expect(h.length).to.be.at.least(1));
+      pm.test('la última fue una edición, con su geometría y vigencia', () => {
+        pm.expect(h[0].motivo).to.eql('Edición');
+        pm.expect(h[0].geometria.type).to.be.oneOf(['Polygon', 'MultiPolygon']);
+        pm.expect(new Date(h[0].vigenteHasta) >= new Date(h[0].vigenteDesde)).to.be.true;
+      });

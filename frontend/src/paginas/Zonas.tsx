@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { api, ETIQUETA_NIVEL_RIESGO, puedeEditar, soloFecha, type NivelRiesgo, type Rol, type Zona } from '../api'
+import { api, ETIQUETA_NIVEL_RIESGO, fecha, puedeEditar, soloFecha, type NivelRiesgo, type Rol, type Zona } from '../api'
 import Mapa, { COLOR_RIESGO } from './Mapa'
 import { textoSobre } from '../color'
 import { useConfirmar } from '../components/ui/useConfirmar'
@@ -154,6 +154,7 @@ function EditorZona({ zona, editar, alGuardar, alEliminar, alCerrar }: {
         <p>{zona.fuenteInstitucional ?? 'Sin fuente registrada'} · {zona.referenciaDocumento ?? '—'} · {soloFecha(zona.fechaDocumento)}</p>
       )}
       <p className="tenue">{zona.areaKm2} km² · {zona.comunidades} comunidad(es)</p>
+      <HistorialZona zonaId={zona.id} />
       <div className="acciones">
         {editar && <button className="primario" onClick={() => alGuardar(z)}>Guardar</button>}
         {editar && <button className="peligro" onClick={() => alEliminar(zona)}>Eliminar</button>}
@@ -180,4 +181,25 @@ function CamposOrigen({ valor, alCambiar, apilado }: { valor: Origen; alCambiar:
         onChange={(e) => alCambiar({ ...valor, fechaDocumento: e.target.value })} /></label>
     </div>
   )
+}
+
+interface VersionZona {
+  id: string; version: number; nombre: string; nivelRiesgo: NivelRiesgo; areaKm2: number; fuenteInstitucional: string | null
+  referenciaDocumento: string | null; fechaDocumento: string | null; vigenteDesde: string; vigenteHasta: string; motivo: string; cambiadoPor: string | null
+}
+
+/** RF-09: formas anteriores de la zona (se guardan al editarla, reimportarla o borrarla). */
+function HistorialZona({ zonaId }: { zonaId: string }) {
+  const [versiones, setVersiones] = useState<VersionZona[] | null>(null)
+  useEffect(() => { api<VersionZona[]>(`/api/zonas/${zonaId}/historial`).then(setVersiones).catch(() => setVersiones([])) }, [zonaId])
+  if (!versiones) return null
+  return <details>
+    <summary>Historial de la zona ({versiones.length === 0 ? 'sin cambios' : `${versiones.length} versión(es) anterior(es)`})</summary>
+    {versiones.length === 0 ? <p className="tenue">La zona no cambió desde que se cargó.</p>
+      : <ul>{versiones.map((v) => <li key={v.id}>
+        <b>Versión {v.version}</b> ({v.motivo}): {v.nombre}, riesgo {ETIQUETA_NIVEL_RIESGO[v.nivelRiesgo].toLowerCase()}, {v.areaKm2} km².
+        Valió del {fecha(v.vigenteDesde)} al {fecha(v.vigenteHasta)}{v.cambiadoPor ? `; la cambió ${v.cambiadoPor}` : ''}.
+        Fuente: {v.fuenteInstitucional ?? '—'} · {v.referenciaDocumento ?? '—'} · {soloFecha(v.fechaDocumento)}
+      </li>)}</ul>}
+  </details>
 }

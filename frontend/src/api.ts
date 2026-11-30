@@ -100,6 +100,12 @@ export interface SeguimientoResumen {
 export interface TareaVista {
   id: string; canal: CanalDifusion; comunidadId: string | null; comunidad: string | null; estado: EstadoTrabajo; textoLegible: string
   observacion: string | null; confirmadoPor: string | null; creadaEn: string; resultadoEn: string | null; resultado: string | null
+  responsable: string | null; evidencias: EvidenciaVista[] | null
+}
+export interface EvidenciaVista { id: string; nombreArchivo: string; tipoContenido: string; tamano: number; subidaEn: string }
+export interface InformeDisponibilidad {
+  desde: string; hasta: string; horasMedidas: number; minutosSinServicio: number; porcentaje: number
+  periodos: { inicio: string; fin: string; minutos: number; motivo: string }[]
 }
 export interface EnvioSmsVista {
   id: string; comunidad: string | null; destino: string; estado: EstadoTrabajo; intentos: number; codigoProveedor: string | null
@@ -112,6 +118,7 @@ export interface SeguimientoDetalle {
   publicadaWebEn: string | null
   comunidades: { comunidadId: string | null; comunidad: string; municipio: string | null; sms: ConteoEstados; altavoz: EstadoTrabajo | null }[]
   tareas: TareaVista[]; envios: EnvioSmsVista[]; smsTerminadosEn: string | null; dentroDeMeta: boolean | null; actualizadoEn: string
+  preparacionSegundos: number | null; preparacionDentroDeMeta: boolean | null
 }
 export interface AvisoPublico {
   id: string; numero: number; tipo: TipoMensaje; nivel: Nivel; evento: string; titular: string | null
@@ -175,7 +182,8 @@ export async function api<T>(ruta: string, opciones: RequestInit & { json?: unkn
   }
   if (r.status === 204) return undefined as T
   const tipo = r.headers.get('Content-Type') ?? ''
-  if (tipo.startsWith('audio/')) return r.blob() as Promise<T>
+  // Archivos (audio de radio, evidencias): se devuelven como Blob.
+  if (tipo.startsWith('audio/') || tipo.startsWith('image/') || tipo.startsWith('application/pdf')) return r.blob() as Promise<T>
   return (tipo.includes('json') ? r.json() : r.text()) as Promise<T>
 }
 

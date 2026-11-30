@@ -6,8 +6,8 @@ Sprint 3. Cómo se prueba el sistema, qué cubre cada prueba, cómo se mide y qu
 
 | Control | Herramienta | Resultado (27/11/2026) |
 |---|---|---|
-| Pruebas unitarias y de integración | xUnit, EF Core en memoria | 252 pruebas, todas pasan |
-| Pruebas de la API real | Colección Postman (CLI) contra PostgreSQL/PostGIS | 145 peticiones y 322 aserciones, 0 fallas. Se puede correr dos veces seguidas: la segunda da 321, porque dos pruebas aceptan "ya estaba hecho" |
+| Pruebas unitarias y de integración | xUnit, EF Core en memoria | 263 pruebas, todas pasan |
+| Pruebas de la API real | Colección Postman (CLI) contra PostgreSQL/PostGIS | 151 peticiones y 337 aserciones, 0 fallas. Se puede correr dos veces seguidas (la segunda da 336, porque una prueba acepta "ya estaba hecho") |
 | Cobertura de código | coverlet (`tests/cobertura.runsettings`) | 81,4 % de líneas y 76,5 % de ramas (Domain 87,2 %, Application 81,0 %, Infrastructure 72,3 %) |
 | Análisis estático .NET | Analizadores de .NET, conjunto recomendado (`Directory.Build.props`) | 0 avisos; en CI se compila con `-warnaserror` |
 | Análisis estático frontend | TypeScript estricto (`tsc -b`) y ESLint | 0 errores, 2 advertencias de estilo de React (`Comunidades.tsx` y `Mapa.tsx`) |
@@ -60,12 +60,13 @@ postman collection run "postman/collections/SAT Rio Pirai" -e postman/environmen
 | RF-05 Protocolos oficiales | `VersionesMensajeTests` | RF-02 RF-11 Mensajes y aprobación |
 | RF-06 Texto y nivel en palabras | `VersionesMensajeTests` | RF-06 Web pública y difusión |
 | RF-07 Destinos por comunidad | `VersionesMensajeTests` | RF-07 Destinos por comunidad |
-| RF-08 Seguimiento | `DatosCuencaPiraiTests` (conteos) | RF-04 RF-08 Difusión y seguimiento |
-| RF-09 Zonas | `ConversorGeoJsonTests`, `DominioTests`, `DatosCuencaPiraiTests` | RF-09 Zonas GeoJSON |
+| RF-08 Seguimiento, con evidencias de las tareas | `DatosCuencaPiraiTests` (conteos), `CierreRequisitosTests` (evidencias) | RF-04 RF-08 Difusión y seguimiento |
+| RF-09 Zonas, con su historial | `ConversorGeoJsonTests`, `DominioTests`, `DatosCuencaPiraiTests`, `CierreRequisitosTests` | RF-09 Zonas GeoJSON (incluye el historial) |
 | RF-11 Aprobación y rechazo | `VersionesMensajeTests`, `PatronesComportamientoTests` | RF-02 RF-11 Mensajes y aprobación |
-| RF-12 Comunidades y contactos | `DominioTests`, `ProxyRepositorioContactosTests` | RF-12 Comunidades y contactos |
+| RF-12 Comunidades, contactos, canales y responsables | `DominioTests`, `ProxyRepositorioContactosTests`, `CierreRequisitosTests` | RF-12 Comunidades y contactos |
 | RF-13 Usuarios, roles y registro propio | `DominioTests` | RF-13 Usuarios y permisos; RF-04 RF-08 (registro) |
-| RNF-02 Lote SMS en menos de 5 minutos | `ColaSmsTests` (1000 SMS, envío en paralelo) | — |
+| RNF-01 Disponibilidad y periodos sin servicio | `CierreRequisitosTests` | RF-04 RF-08 (disponibilidad) |
+| RNF-02 Preparación del despacho (medida aparte de la entrega) y lote SMS en menos de 5 minutos | `ColaSmsTests` (1000 SMS, envío en paralelo) | RF-04 RF-08 (detalle del seguimiento) |
 | RNF-04 Bitácora | `DecoradoresSmsTests`, `PatronesComportamientoTests` | RF-04 RF-08 (bitácora del aviso) |
 | RNF-08 Reintentos solo ante fallos recuperables, revisando antes que la versión siga vigente | `TrabajosDifusionTests`, `ColaSmsTests`, `DecoradoresSmsTests` | — |
 
@@ -122,6 +123,10 @@ Un integrante del equipo probó el Sprint 3 por la interfaz y por la API y encon
 | 10 | **RNF-08:** los envíos y reintentos no revisaban que la versión siguiera aprobada y vigente. | Antes de cada envío o reintento la cola consulta `VersionMensaje.MotivoParaDetenerDifusion`: si la versión fue reemplazada, ya no está aprobada o venció, el SMS se cancela y no sale. Un Cancel vale aunque haya vencido. | `ColaSmsTests`, `TrabajosDifusionTests` |
 | 11 | **Riesgo para la población:** una cancelación salía con las instrucciones de evacuación de la alerta. La copiaba de la versión que cancelaba, o la pisaba al vincular un protocolo. | Un Cancel no hereda el texto ni el protocolo de la alerta. Usa la instrucción oficial del Cancel o un texto de cierre (`InstruccionCancelNeutra`), y no admite protocolo. En la pantalla no aparece el selector de protocolo para un Cancel. | `VersionesMensajeTests`, Postman "Preparar Cancel" |
 | 12 | Un aviso Cancel figuraba como "no apto para difusión", pero se difundía. | La regla es que **sí** se difunde: la población debe saber que la alerta terminó. Un Cancel enlazado a su alerta es apto sin expiración, área ni instrucción propias. Si no se encuentra el aviso que cancela, el motivo es "referencia inexistente". | `AvisoAptitudTests` |
+
+## Pruebas con personas pendientes
+
+No se hacen con código y todavía no hay registro: **RNF-03** (facilidad de operación con tareas observadas), **RNF-07** (matriz de navegadores y tamaños de pantalla), **RNF-09** (comprensión de los mensajes) y la parte de lector de pantalla y teclado de **RNF-10**. Al hacerlas, anotar aquí quién, cuándo, con qué dispositivo y qué se encontró.
 
 ## Riesgos que quedan
 

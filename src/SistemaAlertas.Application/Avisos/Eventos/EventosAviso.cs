@@ -9,7 +9,7 @@ public enum TipoEventoAviso
     VersionPreparada, VersionEnviadaARevision, VersionRechazada, VersionCorregida, DestinosSeleccionados,
     VersionEliminada,
     // Sprint 3: difusión (RF-04) y seguimiento (RF-08).
-    Incidencia, TareaConfirmada, TareaNoRealizada
+    Incidencia, TareaConfirmada, TareaNoRealizada, EvidenciaAgregada
 }
 
 /// <summary>Algo que le pasó a un aviso. Quien lo causó puede ser null si fue un proceso del sistema (vencimiento).</summary>

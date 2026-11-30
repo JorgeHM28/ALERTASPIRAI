@@ -57,6 +57,24 @@ public sealed class DifusionController(IServicioDifusion difusion, ServicioSegui
         return r.Mp3 is { } mp3 ? File(mp3, "audio/mpeg", $"radio-{tareaId}.mp3") : Problem(statusCode: r.Estado, detail: r.Error);
     }
 
+    /// <summary>RF-08: sube un archivo que respalda la tarea (imagen, PDF o audio, hasta 5 MB).</summary>
+    [HttpPost("tareas/{tareaId:guid}/evidencias")]
+    [Authorize(Politicas.Edicion)]
+    [RequestSizeLimit(6 * 1024 * 1024)]
+    public async Task<ActionResult<EvidenciaVista>> SubirEvidencia(Guid tareaId, IFormFile archivo, CancellationToken ct)
+    {
+        if (archivo is null || archivo.Length == 0) return Problem(statusCode: 400, detail: "Elige un archivo.");
+        using var memoria = new MemoryStream();
+        await archivo.CopyToAsync(memoria, ct);
+        var vista = await seguimiento.AgregarEvidenciaAsync(tareaId, archivo.FileName, archivo.ContentType, memoria.ToArray(), User.Id(), ct);
+        return StatusCode(201, vista);
+    }
+
+    /// <summary>Descarga una evidencia.</summary>
+    [HttpGet("evidencias/{evidenciaId:guid}")]
+    public async Task<IActionResult> Evidencia(Guid evidenciaId, CancellationToken ct) =>
+        await seguimiento.ObtenerEvidenciaAsync(evidenciaId, ct) is { } e ? File(e.Datos, e.TipoContenido, e.NombreArchivo) : NotFound();
+
     [HttpPost("tareas/{tareaId:guid}/confirmar")]
     [Authorize(Politicas.Edicion)]
     public Task<TareaVista> ConfirmarTarea(Guid tareaId, SolicitudCierreTarea solicitud, CancellationToken ct) =>

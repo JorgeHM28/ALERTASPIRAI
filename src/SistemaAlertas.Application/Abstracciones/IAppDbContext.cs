@@ -1,3 +1,4 @@
+using SistemaAlertas.Domain.Comun;
 using SistemaAlertas.Domain.Difusion;
 using Microsoft.EntityFrameworkCore;
 using SistemaAlertas.Domain.Avisos;
@@ -23,6 +24,11 @@ public interface IAppDbContext
     DbSet<CapEmitido> CapsEmitidos { get; }
     DbSet<TrabajoDifusion> TrabajosDifusion { get; }
     DbSet<RegistroEventoAviso> EventosAviso { get; }
+    DbSet<HistorialZona> HistorialZonas { get; }
+    DbSet<CanalComunidad> CanalesComunidad { get; }
+    DbSet<EvidenciaTarea> EvidenciasTarea { get; }
+    DbSet<PeriodoIndisponibilidad> PeriodosIndisponibilidad { get; }
+    DbSet<LatidoServicio> Latidos { get; }
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 
     /// <summary>

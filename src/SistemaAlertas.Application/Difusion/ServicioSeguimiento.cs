@@ -33,7 +33,10 @@ public sealed record SeguimientoComunidad(Guid? ComunidadId, string Comunidad, s
 
 public sealed record TareaVista(Guid Id, CanalDifusion Canal, Guid? ComunidadId, string? Comunidad, EstadoTrabajo Estado,
     string TextoLegible, string? Observacion, string? ConfirmadoPor, DateTimeOffset CreadaEn, DateTimeOffset? ResultadoEn,
-    string? Resultado = null);
+    string? Resultado = null, string? Responsable = null, IReadOnlyList<EvidenciaVista>? Evidencias = null);
+
+/// <summary>RF-08: archivo que respalda una tarea manual (foto, captura, audio o PDF).</summary>
+public sealed record EvidenciaVista(Guid Id, string NombreArchivo, string TipoContenido, int Tamano, DateTimeOffset SubidaEn);
 
 /// <summary>Un envío automático (SMS, WhatsApp o Email) en el seguimiento.</summary>
 /// <param name="Destino">Teléfono o correo (enmascarado sin permiso de edición) o nombre del grupo de WhatsApp.</param>
@@ -45,7 +48,8 @@ public sealed record EnvioSmsVista(Guid Id, Guid? ComunidadId, string? Comunidad
 /// <param name="DentroDeMeta">RNF-02: todos los SMS terminaron dentro de los 5 minutos desde la difusión. Null mientras falten.</param>
 public sealed record SeguimientoDetalle(SeguimientoResumen Resumen, CapEmitidoVista? Cap, DateTimeOffset? PublicadaWebEn,
     IReadOnlyList<SeguimientoComunidad> Comunidades, IReadOnlyList<TareaVista> Tareas, IReadOnlyList<EnvioSmsVista> Envios,
-    DateTimeOffset? SmsTerminadosEn, bool? DentroDeMeta, DateTimeOffset ActualizadoEn);
+    DateTimeOffset? SmsTerminadosEn, bool? DentroDeMeta, DateTimeOffset ActualizadoEn,
+    double? PreparacionSegundos = null, bool? PreparacionDentroDeMeta = null);
 
 /// <summary>
 /// RF-08: seguimiento de la difusión. Junta, para cada versión difundida, el CAP emitido, el estado de los SMS
@@ -89,6 +93,18 @@ public sealed class ServicioSeguimiento(IAppDbContext db, IUsuarioActual usuario
         var comunidades = await db.Comunidades.AsNoTracking().Where(c => comunidadIds.Contains(c.Id))
             .ToDictionaryAsync(c => c.Id, c => (c.Nombre, c.Municipio), ct);
         var usuarioIds = tareas.Select(t => t.ConfirmadoPorId).OfType<Guid>().Distinct().ToList();
+        // RF-12: responsable del canal de la comunidad (altavoz, radio, redes) para cada tarea dirigida a una comunidad.
+        var responsables = await db.CanalesComunidad.AsNoTracking().Where(c => comunidadIds.Contains(c.ComunidadId))
+            .Select(c => new { c.ComunidadId, c.Tipo, c.Responsable, c.ContactoResponsable }).ToListAsync(ct);
+        string? Responsable(TareaManual t) => t.ComunidadId is not { } cid ? null
+            : responsables.Where(r => r.ComunidadId == cid && r.Tipo.ToString() == t.Canal.ToString())
+                .Select(r => r.ContactoResponsable is null ? r.Responsable : $"{r.Responsable} ({r.ContactoResponsable})").FirstOrDefault();
+        // RF-08: evidencias de las tareas (solo los datos, no el archivo).
+        var tareaIds = tareas.Select(t => t.Id).ToList();
+        var evidencias = (await db.EvidenciasTarea.AsNoTracking().Where(e => tareaIds.Contains(e.TareaId))
+                .Select(e => new { e.TareaId, Vista = new EvidenciaVista(e.Id, e.NombreArchivo, e.TipoContenido, e.Tamano, e.CreadoEn) })
+                .ToListAsync(ct))
+            .ToLookup(e => e.TareaId, e => e.Vista);
         var usuarios = await db.Usuarios.AsNoTracking().Where(u => usuarioIds.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.NombreCompleto, ct);
 
         string? Nombre(Guid? id) => id is { } x && comunidades.TryGetValue(x, out var c) ? c.Nombre : null;
@@ -105,17 +121,50 @@ public sealed class ServicioSeguimiento(IAppDbContext db, IUsuarioActual usuario
         DateTimeOffset? smsTerminados = sms.Count > 0 && sms.All(e => e.Terminado) ? sms.Max(e => e.ResultadoEn) : null;
         bool? dentroDeMeta = smsTerminados is { } fin ? fin - v.DifundidaEn.Value <= MetaLote : null;
 
+        // RNF-02: la preparación del despacho (desde que se emite el CAP hasta que el último envío y la última tarea
+        // quedan creados) se mide aparte de la entrega, que depende del proveedor y de las personas.
+        double? preparacion = null;
+        if (cap is not null)
+        {
+            var creados = envios.Select(e => e.CreadoEn).Concat(tareas.Select(t => t.CreadoEn)).ToList();
+            var finPreparacion = creados.Count > 0 ? creados.Max() : cap.EmitidoEn;
+            preparacion = Math.Max(0, (finPreparacion - cap.EmitidoEn).TotalSeconds);
+        }
+
         var mostrarDestino = usuario.Tiene(Domain.Usuarios.Permiso.Edicion);
         return new SeguimientoDetalle(resumen, cap, v.PublicadaWebEn, porComunidad,
             tareas.OrderBy(t => t.Canal).ThenBy(t => Nombre(t.ComunidadId)).Select(t => new TareaVista(t.Id, t.Canal, t.ComunidadId,
                 Nombre(t.ComunidadId), t.Estado, t.TextoLegible, t.Observacion,
-                t.ConfirmadoPorId is { } u ? usuarios.GetValueOrDefault(u) : null, t.CreadoEn, t.ResultadoEn, t.Resultado)).ToList(),
+                t.ConfirmadoPorId is { } u ? usuarios.GetValueOrDefault(u) : null, t.CreadoEn, t.ResultadoEn, t.Resultado,
+                Responsable(t), evidencias[t.Id].ToList())).ToList(),
             envios.OrderBy(e => e.Canal).ThenBy(e => Nombre(e.ComunidadId)).Select(e => new EnvioSmsVista(e.Id, e.ComunidadId, Nombre(e.ComunidadId),
                 e.Canal == CanalDifusion.WhatsApp ? e.NombreDestino ?? "Grupo de WhatsApp"
                     : mostrarDestino ? e.Destino : e.Canal == CanalDifusion.Email ? EnmascararCorreo(e.Destino) : Enmascarar(e.Destino),
                 e.Estado, e.Intentos, e.CodigoProveedor, e.UltimoError, e.ProximoIntento, e.CreadoEn, e.ResultadoEn, e.Resultado, e.Canal)).ToList(),
-            smsTerminados, dentroDeMeta, reloj.GetUtcNow());
+            smsTerminados, dentroDeMeta, reloj.GetUtcNow(),
+            preparacion is null ? null : Math.Round(preparacion.Value, 2), preparacion is null ? null : preparacion <= MetaLote.TotalSeconds);
     }
+
+    /// <summary>RF-08: agrega un archivo que respalda la tarea (se puede antes o después de confirmarla).</summary>
+    public async Task<EvidenciaVista> AgregarEvidenciaAsync(Guid tareaId, string nombreArchivo, string tipoContenido, byte[] datos,
+        Guid usuarioId, CancellationToken ct)
+    {
+        var tarea = await db.TrabajosDifusion.AsNoTracking().OfType<TareaManual>().FirstOrDefaultAsync(t => t.Id == tareaId, ct)
+            ?? throw new KeyNotFoundException("No existe la tarea indicada.");
+        if (tarea.Estado == EstadoTrabajo.Cancelado) throw new ExcepcionDominio("La tarea fue cancelada: no lleva evidencias.");
+        if (await db.EvidenciasTarea.CountAsync(e => e.TareaId == tareaId, ct) >= 10)
+            throw new ExcepcionDominio("Una tarea admite hasta 10 evidencias.");
+        var evidencia = new EvidenciaTarea(tareaId, nombreArchivo, tipoContenido, datos, usuarioId, reloj.GetUtcNow());
+        db.EvidenciasTarea.Add(evidencia);
+        await db.SaveChangesAsync(ct);
+        if (eventos is not null)
+            await eventos.PublicarAsync(new EventoAviso(tarea.AvisoId, TipoEventoAviso.EvidenciaAgregada, usuarioId,
+                $"Evidencia de {tarea.Canal}: {evidencia.NombreArchivo} ({evidencia.Tamano / 1024} KB).", reloj.GetUtcNow(), tarea.VersionId), ct);
+        return new EvidenciaVista(evidencia.Id, evidencia.NombreArchivo, evidencia.TipoContenido, evidencia.Tamano, evidencia.CreadoEn);
+    }
+
+    public Task<EvidenciaTarea?> ObtenerEvidenciaAsync(Guid evidenciaId, CancellationToken ct) =>
+        db.EvidenciasTarea.AsNoTracking().FirstOrDefaultAsync(e => e.Id == evidenciaId, ct);
 
     public Task<TareaVista> ConfirmarTareaAsync(Guid tareaId, string? observacion, Guid usuarioId, CancellationToken ct) =>
         CerrarTareaAsync(tareaId, usuarioId, (t, u, ahora) => t.Confirmar(u, observacion, ahora), TipoEventoAviso.TareaConfirmada, ct);

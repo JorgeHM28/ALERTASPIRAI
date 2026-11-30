@@ -90,3 +90,17 @@ En **Seguimiento → Tareas manuales**, el operador o administrador puede genera
 
 Por decisión del equipo (30/11/2026), el sistema se ejecuta **en local**, en la computadora del equipo con Docker, y no en un servidor. El SMS sale por un celular con SMS Gateway, que solo se alcanza en la misma red Wi‑Fi y cuya dirección cambia al reconectarse. WhatsApp sale por WAHA, que también corre en esa computadora. Para la demo: la computadora y el celular en la misma Wi‑Fi y, si cambió la dirección del celular, se corrige la `Url` (ver `docs/sms-gateway.md`).
 
+## Cierre de requisitos (30/11/2026)
+
+Una revisión contra el documento del proyecto encontró cinco puntos incompletos. Quedaron así (migración `Sprint3CierreRequisitos`):
+
+- **RF-09, historial de las zonas.** Al editar, reimportar o borrar una zona, su forma anterior (polígono, nivel, documento de origen, desde cuándo y hasta cuándo valió y quién la cambió) se guarda en `zonas_historial`. Se ve en **Zonas → Historial** y en `GET /api/zonas/{id}/historial`, y se conserva aunque la zona se borre.
+- **RF-12, canales y responsables de la comunidad.** Cada comunidad registra sus canales (altavoz, radio, redes), con su responsable, cómo ubicarlo y si el uso está acordado (`GET/PUT /api/comunidades/{id}/canales`). En **Seguimiento**, cada tarea de altavoz o radio muestra al responsable de esa comunidad.
+- **RF-08, evidencias.** A una tarea manual se le pueden subir archivos que la respaldan: imagen, PDF o audio, hasta 5 MB y 10 por tarea (`POST /api/difusion/tareas/{id}/evidencias`). Se descargan desde Seguimiento.
+- **RNF-01, disponibilidad.** Un monitor guarda un latido cada minuto. Un hueco de más de 3 minutos (la API detenida o sin base) queda como periodo sin servicio. Seguimiento muestra el porcentaje de los últimos 30 días y los periodos (`GET /api/disponibilidad`).
+- **RNF-02, preparación separada de la entrega.** El detalle del seguimiento mide la **preparación del despacho**: desde que se emite el CAP hasta que el último envío y la última tarea quedan creados. La entrega de los SMS, que depende del proveedor, se muestra aparte.
+
+Además:
+- **Comunidades:** la ubicación se elige con un clic en el mapa. La latitud y la longitud se llenan solas y el punto queda marcado con un pin rojo.
+- **RNF-10:** todos los mapas llevan un texto alternativo que el lector de pantalla lee, con las zonas que muestra.
+

@@ -1,3 +1,4 @@
+using SistemaAlertas.Domain.Comun;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using SistemaAlertas.Domain.Avisos;
@@ -300,5 +301,71 @@ public class RegistroEventoAvisoConfig : IEntityTypeConfiguration<RegistroEvento
         b.Property(r => r.Tipo).HasMaxLength(32).IsRequired();
         b.Property(r => r.Detalle).HasMaxLength(1000).IsRequired();
         b.HasIndex(r => new { r.AvisoId, r.Fecha });
+    }
+}
+
+// Cierre de requisitos del Sprint 3: historial de zonas (RF-09), canales de la comunidad (RF-12),
+// evidencias de tareas (RF-08) y disponibilidad (RNF-01).
+
+public class HistorialZonaConfig : IEntityTypeConfiguration<HistorialZona>
+{
+    public void Configure(EntityTypeBuilder<HistorialZona> b)
+    {
+        b.ToTable("zonas_historial");
+        b.Property(h => h.Nombre).HasMaxLength(150).IsRequired();
+        b.Property(h => h.Descripcion).HasMaxLength(1000);
+        b.Property(h => h.Area).HasColumnType("geometry(Geometry, 4326)").IsRequired();
+        b.Property(h => h.FuenteInstitucional).HasMaxLength(150);
+        b.Property(h => h.ReferenciaDocumento).HasMaxLength(200);
+        b.Property(h => h.Motivo).HasMaxLength(100).IsRequired();
+        b.HasIndex(h => new { h.ZonaId, h.Version }).IsUnique();
+    }
+}
+
+public class CanalComunidadConfig : IEntityTypeConfiguration<CanalComunidad>
+{
+    public void Configure(EntityTypeBuilder<CanalComunidad> b)
+    {
+        b.ToTable("comunidad_canales");
+        b.Property(c => c.Descripcion).HasMaxLength(300);
+        b.Property(c => c.Responsable).HasMaxLength(150).IsRequired();
+        b.Property(c => c.ContactoResponsable).HasMaxLength(100);
+        b.HasIndex(c => c.ComunidadId);
+        b.HasOne<Comunidad>().WithMany().HasForeignKey(c => c.ComunidadId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+public class EvidenciaTareaConfig : IEntityTypeConfiguration<EvidenciaTarea>
+{
+    public void Configure(EntityTypeBuilder<EvidenciaTarea> b)
+    {
+        b.ToTable("evidencias_tarea");
+        b.Property(e => e.NombreArchivo).HasMaxLength(200).IsRequired();
+        b.Property(e => e.TipoContenido).HasMaxLength(50).IsRequired();
+        b.Property(e => e.Datos).IsRequired();
+        b.HasIndex(e => e.TareaId);
+        b.HasOne<TrabajoDifusion>().WithMany().HasForeignKey(e => e.TareaId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<Usuario>().WithMany().HasForeignKey(e => e.SubidoPorId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+public class PeriodoIndisponibilidadConfig : IEntityTypeConfiguration<PeriodoIndisponibilidad>
+{
+    public void Configure(EntityTypeBuilder<PeriodoIndisponibilidad> b)
+    {
+        b.ToTable("periodos_indisponibilidad");
+        b.Property(p => p.Motivo).HasMaxLength(300).IsRequired();
+        b.Ignore(p => p.Duracion);
+        b.HasIndex(p => p.Inicio);
+    }
+}
+
+public class LatidoServicioConfig : IEntityTypeConfiguration<LatidoServicio>
+{
+    public void Configure(EntityTypeBuilder<LatidoServicio> b)
+    {
+        b.ToTable("latido_servicio");
+        b.HasKey(l => l.Id);
+        b.Property(l => l.Id).ValueGeneratedNever();
     }
 }

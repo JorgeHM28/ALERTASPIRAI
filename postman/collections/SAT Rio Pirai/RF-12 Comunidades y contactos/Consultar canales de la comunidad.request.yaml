@@ -1,0 +1,15 @@
+$kind: http-request
+name: 'RF-12: consultar los canales de la comunidad'
+method: GET
+url: '{{baseUrl}}/api/comunidades/{{comunidadId}}/canales'
+order: 6150
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('responde 200', () => pm.response.to.have.status(200));
+      pm.test('conserva los canales y si están acordados', () => {
+        const c = pm.response.json();
+        pm.expect(c.map(x => x.tipo)).to.have.members(['Altavoz', 'Radio']);
+        pm.expect(c.find(x => x.tipo === 'Altavoz').acordado).to.eql(true);
+      });

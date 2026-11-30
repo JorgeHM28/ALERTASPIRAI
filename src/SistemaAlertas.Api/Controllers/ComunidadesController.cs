@@ -32,6 +32,9 @@ public sealed record ComunidadSinCanalDto(Guid ComunidadId, string Nombre, Guid 
 public sealed record DestinatariosDto(IReadOnlyList<DestinatarioDto> Destinatarios, IReadOnlyList<ContactoExcluidoDto> Excluidos,
     IReadOnlyList<ComunidadSinCanalDto> ComunidadesSinCanal);
 
+/// <summary>RF-12: un canal con el que cuenta la comunidad (altavoz, radio, redes) y su responsable.</summary>
+public sealed record CanalComunidadDto(TipoCanalComunidad Tipo, string? Descripcion, string Responsable, string? ContactoResponsable, bool Acordado);
+
 /// <summary>RF-12: comunidades, sus contactos y los canales para alcanzarlos.</summary>
 [ApiController]
 [Route("api/comunidades")]
@@ -85,6 +88,29 @@ public sealed class ComunidadesController(IAppDbContext db, IRepositorioContacto
         comunidad.Actualizar(dto.Nombre, dto.Municipio, dto.Poblacion, ubicacion, dto.ZonaId);
         await db.SaveChangesAsync(ct);
         return ADto((await Cargar(id, ct, seguimiento: false))!, incluirContactos: true);
+    }
+
+    /// <summary>RF-12: canales de la comunidad (altavoz, radio, redes) con su responsable.</summary>
+    [HttpGet("{id:guid}/canales")]
+    public async Task<IEnumerable<CanalComunidadDto>> Canales(Guid id, CancellationToken ct)
+    {
+        if (!await db.Comunidades.AnyAsync(c => c.Id == id, ct)) throw new KeyNotFoundException("Comunidad no encontrada.");
+        return await db.CanalesComunidad.AsNoTracking().Where(c => c.ComunidadId == id).OrderBy(c => c.Tipo)
+            .Select(c => new CanalComunidadDto(c.Tipo, c.Descripcion, c.Responsable, c.ContactoResponsable, c.Acordado)).ToListAsync(ct);
+    }
+
+    /// <summary>Reemplaza la lista de canales de la comunidad. Una lista vacía los quita todos.</summary>
+    [HttpPut("{id:guid}/canales")]
+    [Authorize(Politicas.Edicion)]
+    public async Task<IEnumerable<CanalComunidadDto>> GuardarCanales(Guid id, IReadOnlyList<CanalComunidadDto> canales, CancellationToken ct)
+    {
+        if (!await db.Comunidades.AnyAsync(c => c.Id == id, ct)) throw new KeyNotFoundException("Comunidad no encontrada.");
+        if (canales.Count > 20) throw new ExcepcionDominio("Una comunidad admite hasta 20 canales.");
+        var nuevos = canales.Select(c => new CanalComunidad(id, c.Tipo, c.Descripcion, c.Responsable, c.ContactoResponsable, c.Acordado)).ToList();
+        db.CanalesComunidad.RemoveRange(await db.CanalesComunidad.Where(c => c.ComunidadId == id).ToListAsync(ct));
+        db.CanalesComunidad.AddRange(nuevos);
+        await db.SaveChangesAsync(ct);
+        return nuevos.OrderBy(c => c.Tipo).Select(c => new CanalComunidadDto(c.Tipo, c.Descripcion, c.Responsable, c.ContactoResponsable, c.Acordado));
     }
 
     [HttpDelete("{id:guid}")]

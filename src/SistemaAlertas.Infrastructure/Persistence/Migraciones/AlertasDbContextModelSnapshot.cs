@@ -209,6 +209,110 @@ namespace SistemaAlertas.Infrastructure.Persistence.Migraciones
                     b.ToTable("avisos", (string)null);
                 });
 
+            modelBuilder.Entity("SistemaAlertas.Domain.Comun.LatidoServicio", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("MedidoDesde")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("medido_desde");
+
+                    b.Property<DateTimeOffset>("UltimoLatido")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ultimo_latido");
+
+                    b.HasKey("Id")
+                        .HasName("pk_latido_servicio");
+
+                    b.ToTable("latido_servicio", (string)null);
+                });
+
+            modelBuilder.Entity("SistemaAlertas.Domain.Comun.PeriodoIndisponibilidad", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("creado_en");
+
+                    b.Property<DateTimeOffset>("Fin")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("fin");
+
+                    b.Property<DateTimeOffset>("Inicio")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("inicio");
+
+                    b.Property<string>("Motivo")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("motivo");
+
+                    b.HasKey("Id")
+                        .HasName("pk_periodos_indisponibilidad");
+
+                    b.HasIndex("Inicio")
+                        .HasDatabaseName("ix_periodos_indisponibilidad_inicio");
+
+                    b.ToTable("periodos_indisponibilidad", (string)null);
+                });
+
+            modelBuilder.Entity("SistemaAlertas.Domain.Comunidades.CanalComunidad", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("Acordado")
+                        .HasColumnType("boolean")
+                        .HasColumnName("acordado");
+
+                    b.Property<Guid>("ComunidadId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("comunidad_id");
+
+                    b.Property<string>("ContactoResponsable")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("contacto_responsable");
+
+                    b.Property<DateTimeOffset>("CreadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("creado_en");
+
+                    b.Property<string>("Descripcion")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("descripcion");
+
+                    b.Property<string>("Responsable")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("responsable");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("tipo");
+
+                    b.HasKey("Id")
+                        .HasName("pk_comunidad_canales");
+
+                    b.HasIndex("ComunidadId")
+                        .HasDatabaseName("ix_comunidad_canales_comunidad_id");
+
+                    b.ToTable("comunidad_canales", (string)null);
+                });
+
             modelBuilder.Entity("SistemaAlertas.Domain.Comunidades.Comunidad", b =>
                 {
                     b.Property<Guid>("Id")
@@ -449,6 +553,58 @@ namespace SistemaAlertas.Infrastructure.Persistence.Migraciones
                         .HasDatabaseName("ix_caps_emitidos_version_id");
 
                     b.ToTable("caps_emitidos", (string)null);
+                });
+
+            modelBuilder.Entity("SistemaAlertas.Domain.Difusion.EvidenciaTarea", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("creado_en");
+
+                    b.Property<byte[]>("Datos")
+                        .IsRequired()
+                        .HasColumnType("bytea")
+                        .HasColumnName("datos");
+
+                    b.Property<string>("NombreArchivo")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("nombre_archivo");
+
+                    b.Property<Guid>("SubidoPorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("subido_por_id");
+
+                    b.Property<int>("Tamano")
+                        .HasColumnType("integer")
+                        .HasColumnName("tamano");
+
+                    b.Property<Guid>("TareaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tarea_id");
+
+                    b.Property<string>("TipoContenido")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("tipo_contenido");
+
+                    b.HasKey("Id")
+                        .HasName("pk_evidencias_tarea");
+
+                    b.HasIndex("SubidoPorId")
+                        .HasDatabaseName("ix_evidencias_tarea_subido_por_id");
+
+                    b.HasIndex("TareaId")
+                        .HasDatabaseName("ix_evidencias_tarea_tarea_id");
+
+                    b.ToTable("evidencias_tarea", (string)null);
                 });
 
             modelBuilder.Entity("SistemaAlertas.Domain.Difusion.RegistroEventoAviso", b =>
@@ -992,6 +1148,89 @@ namespace SistemaAlertas.Infrastructure.Persistence.Migraciones
                     b.ToTable("usuarios", (string)null);
                 });
 
+            modelBuilder.Entity("SistemaAlertas.Domain.Zonas.HistorialZona", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Geometry>("Area")
+                        .IsRequired()
+                        .HasColumnType("geometry(Geometry, 4326)")
+                        .HasColumnName("area");
+
+                    b.Property<Guid?>("CambiadoPorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("cambiado_por_id");
+
+                    b.Property<DateTimeOffset>("CreadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("creado_en");
+
+                    b.Property<string>("Descripcion")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("descripcion");
+
+                    b.Property<DateOnly?>("FechaDocumento")
+                        .HasColumnType("date")
+                        .HasColumnName("fecha_documento");
+
+                    b.Property<string>("FuenteInstitucional")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("fuente_institucional");
+
+                    b.Property<string>("Motivo")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("motivo");
+
+                    b.Property<string>("NivelRiesgo")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("nivel_riesgo");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("nombre");
+
+                    b.Property<string>("ReferenciaDocumento")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("referencia_documento");
+
+                    b.Property<int>("Version")
+                        .HasColumnType("integer")
+                        .HasColumnName("version");
+
+                    b.Property<DateTimeOffset>("VigenteDesde")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("vigente_desde");
+
+                    b.Property<DateTimeOffset>("VigenteHasta")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("vigente_hasta");
+
+                    b.Property<Guid>("ZonaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("zona_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_zonas_historial");
+
+                    b.HasIndex("ZonaId", "Version")
+                        .IsUnique()
+                        .HasDatabaseName("ix_zonas_historial_zona_id_version");
+
+                    b.ToTable("zonas_historial", (string)null);
+                });
+
             modelBuilder.Entity("SistemaAlertas.Domain.Zonas.Zona", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1178,6 +1417,16 @@ namespace SistemaAlertas.Infrastructure.Persistence.Migraciones
                         .HasConstraintName("fk_avisos_usuarios_registrado_por_id");
                 });
 
+            modelBuilder.Entity("SistemaAlertas.Domain.Comunidades.CanalComunidad", b =>
+                {
+                    b.HasOne("SistemaAlertas.Domain.Comunidades.Comunidad", null)
+                        .WithMany()
+                        .HasForeignKey("ComunidadId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_comunidad_canales_comunidades_comunidad_id");
+                });
+
             modelBuilder.Entity("SistemaAlertas.Domain.Comunidades.Comunidad", b =>
                 {
                     b.HasOne("SistemaAlertas.Domain.Zonas.Zona", "Zona")
@@ -1275,6 +1524,23 @@ namespace SistemaAlertas.Infrastructure.Persistence.Migraciones
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_caps_emitidos_versiones_mensaje_version_id");
+                });
+
+            modelBuilder.Entity("SistemaAlertas.Domain.Difusion.EvidenciaTarea", b =>
+                {
+                    b.HasOne("SistemaAlertas.Domain.Usuarios.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("SubidoPorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_evidencias_tarea_usuarios_subido_por_id");
+
+                    b.HasOne("SistemaAlertas.Domain.Difusion.TrabajoDifusion", null)
+                        .WithMany()
+                        .HasForeignKey("TareaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_evidencias_tarea_trabajos_difusion_tarea_id");
                 });
 
             modelBuilder.Entity("SistemaAlertas.Domain.Difusion.TrabajoDifusion", b =>
