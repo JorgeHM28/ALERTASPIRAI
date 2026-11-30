@@ -82,7 +82,8 @@ jobs:
       - name: Levantar la API (aplica migraciones y carga la cuenca del Piraí)
         run: |
           dotnet build src/SistemaAlertas.Api -c Release
-          ASPNETCORE_ENVIRONMENT=Development ASPNETCORE_URLS=http://localhost:5080 Sms__IntervaloColaSegundos=1 \
+          # Sms__Modo=Simulador: appsettings.Development.json usa el celular del equipo, que GitHub no alcanza.
+          ASPNETCORE_ENVIRONMENT=Development ASPNETCORE_URLS=http://localhost:5080 Sms__Modo=Simulador Sms__IntervaloColaSegundos=1 \
             nohup dotnet run -c Release --no-build --no-launch-profile --project src/SistemaAlertas.Api > api.log 2>&1 &
           for i in $(seq 1 60); do curl -sf http://localhost:5080/api/salud && break; sleep 2; done
       - name: Instalar Postman CLI

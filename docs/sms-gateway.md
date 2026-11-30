@@ -6,6 +6,44 @@ Twilio no da cuentas de prueba en Bolivia. Para que los SMS de la demo lleguen d
 
 En el código es un adaptador más del canal SMS (`SmsGatewayEmisor`, patrón Adapter), junto al simulador y a Twilio. Se elige con `Sms:Modo = SmsGateway`. Pasa por los mismos decoradores que los demás: bitácora y modo prueba (un simulacro nunca sale por el celular). Los reintentos de RNF-08 los maneja la cola.
 
+## Configuración del equipo
+
+Para que la API arranque **en modo celular** sin pasar variables, pongan los datos del celular en `src/SistemaAlertas.Api/appsettings.Development.json` (para `dotnet run`):
+
+```json
+"Sms": {
+  "Modo": "SmsGateway",
+  "NumerosPermitidos": [ "+5917xxxxxxx" ],
+  "SmsGateway": { "Url": "http://IP-DEL-CELULAR:8080", "Usuario": "sms", "Contrasena": "la-de-la-app" }
+}
+```
+
+o en el `.env` para Docker (`SMS_MODO`, `SMS_GATEWAY_URL`, `SMS_GATEWAY_USUARIO`, `SMS_GATEWAY_CONTRASENA` y `SMS_NUMERO_PERMITIDO`). Después:
+
+```bash
+dotnet run --project src/SistemaAlertas.Api --launch-profile http
+# o
+docker compose up -d --build
+```
+
+- **Solo reciben SMS los números del equipo** (`Sms:NumerosPermitidos`). Cualquier otro número queda **Bloqueado** con el motivo "Número fuera de la lista de prueba" y no sale. Así, correr la colección Postman en la PC no manda alertas a los números de ejemplo, que pueden ser de otras personas. Con la lista vacía no hay restricción: **con el celular conectado, no la dejen vacía**.
+- **GitHub Actions** arranca la API con `Sms__Modo=Simulador`: desde GitHub no se alcanza el celular.
+- **Para volver al simulador en la PC:** `Sms__Modo=Simulador dotnet run --project src/SistemaAlertas.Api --launch-profile http`, o `SMS_MODO=Simulador` en el `.env` con Docker.
+- **Aviso:** si la contraseña del celular se sube en `appsettings.Development.json`, queda en el historial de git. El repositorio es privado; si alguna vez se hace público o se comparte fuera del equipo, cambien la contraseña en la app.
+
+## El día que cambie la dirección del celular
+
+En la red de la universidad, la dirección del celular (*Local address* en la app) puede cambiar cada vez que se reconecta al Wi‑Fi. No se programó nada para esto: se corrige ese mismo día.
+
+1. Conecten el celular al **mismo Wi‑Fi** que la PC, apaguen los datos móviles y, en la app, toquen **Start service** (el botón rojo **STOP SERVICE** indica que está en marcha).
+2. Miren la **Local address** en la app. Es la del celular, no la de la PC.
+3. Cambien `Sms:SmsGateway:Url` en `src/SistemaAlertas.Api/appsettings.Development.json` (o `SMS_GATEWAY_URL` en el `.env` si usan Docker). Pueden pedírselo a la IA: que cambie la URL, que pruebe la conexión con una consulta que no manda SMS (por ejemplo, `GET {Url}/health` con el usuario y la contraseña) y que reinicie la API.
+4. Prueben con un único contacto con un número del equipo.
+
+La dirección del día **no hace falta subirla al repositorio**: si el archivo aparece modificado en git, descarten ese cambio antes de un commit.
+
+Si la red no deja que la PC alcance al celular (aislamiento entre dispositivos), cambiar la dirección no sirve. Usen el modo **Cloud Server** de la app: URL `https://api.sms-gate.app/3rdparty/v1`, con el usuario y la contraseña de la sección *Cloud Server*. No se probó que la confirmación del envío (`GET /message/{id}`) funcione igual en la nube.
+
 ## 1. Preparar el celular
 
 1. Instala **SMS Gateway for Android**, de preferencia desde Google Play. El APK de https://github.com/capcom6/android-sms-gateway/releases puede ser bloqueado por Play Protect: en ese caso, pausen Play Protect solo para instalarla y vuelvan a activarlo.

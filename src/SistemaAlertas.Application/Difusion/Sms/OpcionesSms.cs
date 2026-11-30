@@ -29,6 +29,12 @@ public sealed class OpcionesSms
     /// <summary>Cuántos SMS se mandan a la vez al proveedor.</summary>
     public int EnviosSimultaneos { get; set; } = 10;
 
+    /// <summary>
+    /// Mientras se prueba con una SIM real, los únicos números que pueden recibir SMS (los del equipo). Un envío a otro
+    /// número queda Bloqueado. Vacía: sin restricción.
+    /// </summary>
+    public List<string> NumerosPermitidos { get; set; } = [];
+
     public OpcionesTwilio Twilio { get; set; } = new();
 
     public OpcionesSmsGateway SmsGateway { get; set; } = new();

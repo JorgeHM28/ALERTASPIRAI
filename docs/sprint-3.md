@@ -85,3 +85,8 @@ Se regeneran con `scripts/ejemplos/generar_avisos.py`. Los avisos vencen el 31/1
 En Docker configura `RADIO_REGION` y `RADIO_CLAVE` en `.env` con la región y la clave del mismo recurso Azure Speech. Ejecuta `docker compose up -d --build`. Con dotnet en desarrollo guarda `Radio:Region` y `Radio:Clave` mediante `dotnet user-secrets set` en el proyecto `src/SistemaAlertas.Api`.
 
 En **Seguimiento → Tareas manuales**, el operador o administrador puede generar el audio de una tarea de radio pendiente, escucharlo y descargar el MP3. El audio lee solo el mensaje a la población (nivel, descripción, instrucciones y zona), no la indicación para el operador. Generar el audio consume cuota de Azure; pedir de nuevo el de la misma tarea reutiliza el que ya se generó. El operador confirma la tarea después de emitir el aviso.
+
+## Dónde corre el sistema
+
+Por decisión del equipo (30/11/2026), el sistema se ejecuta **en local**, en la computadora del equipo con Docker, y no en un servidor. El SMS sale por un celular con SMS Gateway, que solo se alcanza en la misma red Wi‑Fi y cuya dirección cambia al reconectarse. WhatsApp sale por WAHA, que también corre en esa computadora. Para la demo: la computadora y el celular en la misma Wi‑Fi y, si cambió la dirección del celular, se corrige la `Url` (ver `docs/sms-gateway.md`).
+
