@@ -42,6 +42,8 @@ services:
       WhatsApp__ApiKey: ${WAHA_API_KEY:-}
       WhatsApp__Grupos__0__Nombre: ${WHATSAPP_GRUPO_NOMBRE:-Alertas río Piraí}
       WhatsApp__Grupos__0__Id: ${WHATSAPP_GRUPO_ID:-}
+      Radio__Region: ${RADIO_REGION:-}
+      Radio__Clave: ${RADIO_CLAVE:-}
       Email__Servidor: ${EMAIL_SERVIDOR:-}
       Email__Puerto: ${EMAIL_PUERTO:-587}
       Email__Usuario: ${EMAIL_USUARIO:-}

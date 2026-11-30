@@ -1,0 +1,7 @@
+services:
+  db:
+    container_name: sprint3_radio_db
+  api:
+    container_name: sprint3_radio_api
+  web:
+    container_name: sprint3_radio_web

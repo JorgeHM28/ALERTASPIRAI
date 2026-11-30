@@ -79,3 +79,9 @@ Relación con el diagrama ER: CAP emitido, Trabajo de difusión (Envío SMS y Ta
 | `90-`, `91-`, `92-…` | Inválidos: sin `<info>`, Update sin `references` y Excel sin la hoja "Aviso" |
 
 Se regeneran con `scripts/ejemplos/generar_avisos.py`. Los avisos vencen el 31/12/2026.
+
+## Audio de radio
+
+En Docker configura `RADIO_REGION` y `RADIO_CLAVE` en `.env` con la región y la clave del mismo recurso Azure Speech. Ejecuta `docker compose up -d --build`. Con dotnet en desarrollo guarda `Radio:Region` y `Radio:Clave` mediante `dotnet user-secrets set` en el proyecto `src/SistemaAlertas.Api`.
+
+En **Seguimiento → Tareas manuales**, el operador o administrador puede generar el audio de una tarea de radio pendiente, escucharlo y descargar el MP3. Cada generaci?n consume cuota de Azure. Reproducir o descargar el mismo audio en la pantalla reutiliza el archivo. El operador confirma la tarea después de emitir el aviso.

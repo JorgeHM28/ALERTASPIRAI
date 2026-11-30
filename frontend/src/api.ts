@@ -175,6 +175,7 @@ export async function api<T>(ruta: string, opciones: RequestInit & { json?: unkn
   }
   if (r.status === 204) return undefined as T
   const tipo = r.headers.get('Content-Type') ?? ''
+  if (tipo.startsWith('audio/')) return r.blob() as Promise<T>
   return (tipo.includes('json') ? r.json() : r.text()) as Promise<T>
 }
 

@@ -46,6 +46,7 @@ options.AddOperationTransformer((operation, context, _) =>
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ManejadorErrores>();
 
+builder.Services.AddHttpClient("Radio");
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<IUsuarioActual, UsuarioActualHttp>();
 builder.Services.AddApplication();

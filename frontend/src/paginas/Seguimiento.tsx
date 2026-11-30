@@ -137,6 +137,34 @@ function Detalle({ d, editar, alCambiar }: { d: SeguimientoDetalle; editar: bool
   </div>
 }
 
+function AudioRadio({ id }: { id: string }) {
+  const [audio, setAudio] = useState<Blob | null>(null)
+  const [url, setUrl] = useState('')
+  const [ocupado, setOcupado] = useState(false)
+  const [error, setError] = useState('')
+  useEffect(() => {
+    if (!audio) return
+    const enlace = URL.createObjectURL(audio)
+    setUrl(enlace)
+    return () => URL.revokeObjectURL(enlace)
+  }, [audio])
+
+  async function generar() {
+    setOcupado(true)
+    setError('')
+    try { setAudio(await api<Blob>(`/api/difusion/tareas/${id}/audio`, { method: 'POST' })) }
+    catch (e) { setError(e instanceof Error ? e.message : 'No se pudo generar el audio.') }
+    finally { setOcupado(false) }
+  }
+  return <div>
+    {url ? <div className="acciones">
+      <audio controls src={url} aria-label="Audio del aviso para radio" />
+      <a href={url} download={`radio-${id}.mp3`}>Descargar MP3</a>
+    </div> : <button disabled={ocupado} onClick={generar}>{ocupado ? 'Generando audio…' : 'Generar audio de radio'}</button>}
+    {error && <Alert tone="danger">{error}</Alert>}
+  </div>
+}
+
 function Tareas({ tareas, editar, alCambiar }: { tareas: TareaVista[]; editar: boolean; alCambiar: () => void }) {
   const [abierta, setAbierta] = useState<{ id: string; modo: 'confirmar' | 'no-realizada' } | null>(null)
   const [texto, setTexto] = useState('')
@@ -160,6 +188,7 @@ function Tareas({ tareas, editar, alCambiar }: { tareas: TareaVista[]; editar: b
       </div>}
     </div>
     <p className="texto-tarea">{t.textoLegible}</p>
+    {editar && t.canal === 'Radio' && t.estado === 'Pendiente' && <AudioRadio id={t.id} />}
     {t.observacion && <p className="tenue">Observación: {t.observacion}</p>}
     {t.estado === 'Cancelado' && t.resultado && <p className="tenue">{t.resultado}</p>}
     {abierta?.id === t.id && <form onSubmit={cerrar} className="tarjeta interior">
