@@ -28,6 +28,14 @@ public static class RegistroCanales
                 new HttpClient { Timeout = TimeSpan.FromSeconds(Math.Max(1, whatsapp.TiempoEsperaSegundos)) }, whatsapp));
         }
 
+        // Audio de radio (Azure Speech). Sin región y clave responde 503 con el motivo.
+        var radio = configuration.GetSection(OpcionesRadio.Seccion).Get<OpcionesRadio>() ?? new OpcionesRadio();
+        services.AddSingleton(radio);
+        var clienteRadio = new HttpClient { Timeout = TimeSpan.FromSeconds(Math.Max(1, radio.TiempoEsperaSegundos)) };
+        services.AddScoped<ITextoVersiones, TextoVersionesEf>();
+        services.AddScoped<IAudioRadio>(sp => new AudioRadioAzure(clienteRadio, radio,
+            sp.GetRequiredService<Application.Abstracciones.IAppDbContext>(), sp.GetRequiredService<ITextoVersiones>()));
+
         var email = configuration.GetSection(OpcionesEmail.Seccion).Get<OpcionesEmail>() ?? new OpcionesEmail();
         services.AddSingleton(email);
         if (email.Habilitado)

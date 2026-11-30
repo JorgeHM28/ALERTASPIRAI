@@ -6,7 +6,7 @@ Sprint 3. Cómo se prueba el sistema, qué cubre cada prueba, cómo se mide y qu
 
 | Control | Herramienta | Resultado (27/11/2026) |
 |---|---|---|
-| Pruebas unitarias y de integración | xUnit, EF Core en memoria | 244 pruebas, todas pasan |
+| Pruebas unitarias y de integración | xUnit, EF Core en memoria | 252 pruebas, todas pasan |
 | Pruebas de la API real | Colección Postman (CLI) contra PostgreSQL/PostGIS | 145 peticiones y 322 aserciones, 0 fallas. Se puede correr dos veces seguidas: la segunda da 321, porque dos pruebas aceptan "ya estaba hecho" |
 | Cobertura de código | coverlet (`tests/cobertura.runsettings`) | 81,4 % de líneas y 76,5 % de ramas (Domain 87,2 %, Application 81,0 %, Infrastructure 72,3 %) |
 | Análisis estático .NET | Analizadores de .NET, conjunto recomendado (`Directory.Build.props`) | 0 avisos; en CI se compila con `-warnaserror` |
@@ -91,6 +91,17 @@ Están en `.editorconfig`, cada una con su motivo:
 | 6 | El nombre de zona se comparaba en minúsculas según la configuración regional. | Analizadores CA1304 y CA1311 | Diccionario sin distinción de mayúsculas (`OrdinalIgnoreCase`) y minúsculas invariantes. |
 | 7 | El login y el registro aceptaban intentos sin límite (fuerza bruta, cuentas masivas). | Revisión de seguridad | Límite por IP (`LimiteAcceso:PorMinuto`, 10 por defecto). |
 | 8 | La cola SMS reintentaba dentro de la misma llamada con esperas de medio segundo; con los 60 s que pide RNF-08 habría bloqueado la cola. | Revisión de RNF-08 | El reintento lo agenda la cola persistente (`EnvioSms.ProximoIntento`). |
+
+### Revisión del audio de radio (30/11/2026)
+
+Jorge agregó el audio MP3 de las tareas de radio con Azure Speech. En la revisión se corrigió:
+
+| # | Defecto | Corrección | Prueba |
+|---|---|---|---|
+| 15 | El audio leía también la indicación para el operador ("Leer al aire en las radios comunitarias, dos veces: …"). | El audio lee el texto completo de la versión, que es el mensaje a la población (`TextoLocucion`). | `AudioRadioTests` |
+| 16 | Cada clic en "Generar audio" volvía a pedirlo a Azure y gastaba cuota. | El MP3 de cada tarea se guarda en memoria y se reutiliza. | `AudioRadioTests` |
+| 17 | `docker-compose.override.yml` cambiaba los nombres de los contenedores en todas las computadoras (`sprint3_radio_db`…), lo que rompía los comandos de los docs y scripts. | Se quitó el archivo; los contenedores vuelven a ser `sistema_alertas_*`. | — |
+| 18 | Caracteres rotos ("generaci?n", "devolvi?") en el doc y en un mensaje de error. | Corregidos. La lógica pasó del controlador a `AudioRadioAzure` (Adapter), que se puede probar. | — |
 
 ### Defectos de la prueba real con SMS Gateway (27/11/2026)
 

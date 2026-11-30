@@ -1,12 +1,11 @@
 using System.Text;
-using System.Xml.Linq;
-using SistemaAlertas.Domain.Difusion;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SistemaAlertas.Api.Comun;
 using SistemaAlertas.Application.Abstracciones;
 using SistemaAlertas.Application.Difusion;
+using SistemaAlertas.Application.Difusion.Canales;
 using SistemaAlertas.Application.Difusion.Sms;
 
 namespace SistemaAlertas.Api.Controllers;
@@ -46,44 +45,16 @@ public sealed class DifusionController(IServicioDifusion difusion, ServicioSegui
         return cap is null ? NotFound() : File(Encoding.UTF8.GetBytes(cap.Xml), "application/xml", $"{cap.Identificador}.xml");
     }
 
+    /// <summary>
+    /// MP3 del aviso para emitir por radio (Azure Speech), de una tarea de radio pendiente. Lee solo el mensaje a la
+    /// población. Pedir otra vez el mismo audio no vuelve a consumir la cuota de Azure.
+    /// </summary>
     [HttpPost("tareas/{tareaId:guid}/audio")]
     [Authorize(Politicas.Edicion)]
-    public async Task<IActionResult> AudioRadio(Guid tareaId, [FromServices] IConfiguration config,
-        [FromServices] IHttpClientFactory clientes, CancellationToken ct)
+    public async Task<IActionResult> AudioRadio(Guid tareaId, [FromServices] IAudioRadio audio, CancellationToken ct)
     {
-        var tarea = await db.TrabajosDifusion.AsNoTracking().OfType<TareaManual>()
-            .FirstOrDefaultAsync(t => t.Id == tareaId && t.Canal == CanalDifusion.Radio, ct);
-        if (tarea is null) return NotFound();
-        if (tarea.Estado != EstadoTrabajo.Pendiente)
-            return Problem(statusCode: 409, detail: "La tarea de radio ya está cerrada.");
-
-        var region = config["Radio:Region"];
-        var clave = config["Radio:Clave"];
-        if (string.IsNullOrWhiteSpace(region) || !region.All(char.IsAsciiLetterOrDigit) || string.IsNullOrWhiteSpace(clave))
-            return Problem(statusCode: 503, detail: "Configura la región y la clave de Azure Speech para generar audio.");
-
-        XNamespace ssml = "http://www.w3.org/2001/10/synthesis";
-        var texto = tarea.EsPrueba ? $"Simulacro. {tarea.TextoLegible}" : tarea.TextoLegible;
-        var voz = new XElement(ssml + "speak", new XAttribute("version", "1.0"), new XAttribute(XNamespace.Xml + "lang", "es-BO"),
-            new XElement(ssml + "voice", new XAttribute("name", "es-BO-SofiaNeural"), texto));
-        using var solicitud = new HttpRequestMessage(HttpMethod.Post, $"https://{region}.tts.speech.microsoft.com/cognitiveservices/v1");
-        solicitud.Headers.Add("Ocp-Apim-Subscription-Key", clave);
-        solicitud.Headers.Add("X-Microsoft-OutputFormat", "audio-24khz-48kbitrate-mono-mp3");
-        solicitud.Headers.UserAgent.ParseAdd("SistemaAlertas/1.0");
-        solicitud.Content = new StringContent(voz.ToString(), Encoding.UTF8, "application/ssml+xml");
-        using var cliente = clientes.CreateClient("Radio");
-        try
-        {
-            using var respuesta = await cliente.SendAsync(solicitud, ct);
-            if (!respuesta.IsSuccessStatusCode)
-                return Problem(statusCode: 502, detail: $"Azure Speech rechazó la solicitud (HTTP {(int)respuesta.StatusCode}).");
-            var audio = await respuesta.Content.ReadAsByteArrayAsync(ct);
-            if (audio.Length == 0) return Problem(statusCode: 502, detail: "Azure Speech devolvi? un audio vacío.");
-            return File(audio, "audio/mpeg", $"radio-{tareaId}.mp3");
-        }
-        catch (HttpRequestException) { return Problem(statusCode: 502, detail: "No se pudo conectar con Azure Speech."); }
-        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
-        { return Problem(statusCode: 504, detail: "Azure Speech tardó demasiado en responder."); }
+        var r = await audio.GenerarAsync(tareaId, ct);
+        return r.Mp3 is { } mp3 ? File(mp3, "audio/mpeg", $"radio-{tareaId}.mp3") : Problem(statusCode: r.Estado, detail: r.Error);
     }
 
     [HttpPost("tareas/{tareaId:guid}/confirmar")]

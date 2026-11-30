@@ -84,4 +84,4 @@ Se regeneran con `scripts/ejemplos/generar_avisos.py`. Los avisos vencen el 31/1
 
 En Docker configura `RADIO_REGION` y `RADIO_CLAVE` en `.env` con la región y la clave del mismo recurso Azure Speech. Ejecuta `docker compose up -d --build`. Con dotnet en desarrollo guarda `Radio:Region` y `Radio:Clave` mediante `dotnet user-secrets set` en el proyecto `src/SistemaAlertas.Api`.
 
-En **Seguimiento → Tareas manuales**, el operador o administrador puede generar el audio de una tarea de radio pendiente, escucharlo y descargar el MP3. Cada generaci?n consume cuota de Azure. Reproducir o descargar el mismo audio en la pantalla reutiliza el archivo. El operador confirma la tarea después de emitir el aviso.
+En **Seguimiento → Tareas manuales**, el operador o administrador puede generar el audio de una tarea de radio pendiente, escucharlo y descargar el MP3. El audio lee solo el mensaje a la población (nivel, descripción, instrucciones y zona), no la indicación para el operador. Generar el audio consume cuota de Azure; pedir de nuevo el de la misma tarea reutiliza el que ya se generó. El operador confirma la tarea después de emitir el aviso.
