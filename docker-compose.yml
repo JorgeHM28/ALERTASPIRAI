@@ -31,6 +31,8 @@ services:
       ASPNETCORE_ENVIRONMENT: Development # crea el usuario admin y publica /openapi
       ConnectionStrings__Alertas: Host=db;Port=5432;Database=sistema_alertas;Username=alertas;Password=alertas_dev
       Cors__Origenes__0: http://localhost:5173
+      # Uso en red (varias computadoras): la dirección con la que los demás abren la web. Ver docs/uso-en-red.md.
+      Cors__Origenes__1: ${WEB_URL_RED:-http://localhost:5173}
       # SMS: Simulador por defecto. Para enviar con un celular (SMS Gateway for Android), crea un archivo .env
       # junto a este (ver .env.ejemplo y docs/sms-gateway.md). El .env no se sube al repositorio.
       Sms__Modo: ${SMS_MODO:-Simulador}
@@ -56,7 +58,7 @@ services:
     build:
       context: frontend
       args:
-        VITE_API_URL: http://localhost:5080
+        VITE_API_URL: ${API_URL_RED:-http://localhost:5080}
     container_name: sistema_alertas_web
     depends_on:
       - api
