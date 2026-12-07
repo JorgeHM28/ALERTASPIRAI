@@ -5,6 +5,7 @@ services:
     image: postgis/postgis:17-3.5
     platform: linux/amd64 # la imagen oficial no publica arm64; en Mac Apple Silicon corre con Rosetta
     container_name: sistema_alertas_db
+    restart: unless-stopped # vuelve solo si Docker o la Mac se reinician
     environment:
       POSTGRES_DB: sistema_alertas
       POSTGRES_USER: alertas
@@ -24,15 +25,15 @@ services:
       context: .
       dockerfile: src/SistemaAlertas.Api/Dockerfile
     container_name: sistema_alertas_api
+    restart: unless-stopped
     depends_on:
       db:
         condition: service_healthy
     environment:
       ASPNETCORE_ENVIRONMENT: Development # crea el usuario admin y publica /openapi
       ConnectionStrings__Alertas: Host=db;Port=5432;Database=sistema_alertas;Username=alertas;Password=alertas_dev
+      # La web llama a /api en su misma dirección (nginx la reenvía), así que no depende de ninguna IP.
       Cors__Origenes__0: http://localhost:5173
-      # Uso en red (varias computadoras): la dirección con la que los demás abren la web. Ver docs/uso-en-red.md.
-      Cors__Origenes__1: ${WEB_URL_RED:-http://localhost:5173}
       # SMS: Simulador por defecto. Para enviar con un celular (SMS Gateway for Android), crea un archivo .env
       # junto a este (ver .env.ejemplo y docs/sms-gateway.md). El .env no se sube al repositorio.
       Sms__Modo: ${SMS_MODO:-Simulador}
@@ -58,6 +59,7 @@ services:
     build:
       context: frontend
     container_name: sistema_alertas_web
+    restart: unless-stopped
     depends_on:
       - api
     ports:
@@ -68,6 +70,7 @@ services:
   waha:
     image: ${WAHA_IMAGEN:-devlikeapro/waha:arm}
     container_name: sistema_alertas_waha
+    restart: unless-stopped
     profiles: [whatsapp]
     environment:
       WAHA_API_KEY: ${WAHA_API_KEY:-}
