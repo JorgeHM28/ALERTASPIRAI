@@ -1,4 +1,6 @@
-const BASE = import.meta.env.VITE_API_URL ?? 'http://localhost:5080'
+// Por defecto la web llama a la API en su misma dirección (/api/...): nginx (Docker) o Vite (npm run dev) la reenvían.
+// Así funciona con localhost o con cualquier IP sin reconstruir. VITE_API_URL solo si la API está en otro servidor.
+const BASE = import.meta.env.VITE_API_URL ?? ''
 const CLAVE_SESION = 'sat-pirai-sesion'
 
 export type Rol = 'Administrador' | 'Operador' | 'Aprobador' | 'Consulta'

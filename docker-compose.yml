@@ -57,8 +57,6 @@ services:
   web:
     build:
       context: frontend
-      args:
-        VITE_API_URL: ${API_URL_RED:-http://localhost:5080}
     container_name: sistema_alertas_web
     depends_on:
       - api

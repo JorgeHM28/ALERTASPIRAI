@@ -4,18 +4,13 @@ El sistema corre en **una sola computadora** (la del equipo, con Docker) y los d
 
 ## 1. En la computadora que corre el sistema
 
-1. Conéctala a la misma Wi‑Fi que los demás y averigua su IP:
+1. Conéctala a la misma Wi‑Fi que los demás y levanta el sistema: `docker compose up -d --build` (agrega `--profile whatsapp` si usan WhatsApp).
+2. Averigua su IP para decírsela a los demás:
    - Mac: `ipconfig getifaddr en0` (por ejemplo `10.26.79.81`).
    - Windows: `ipconfig` → "Dirección IPv4".
-2. En el `.env` (copia de `.env.ejemplo`), agrega:
-   ```
-   API_URL_RED=http://10.26.79.81:5080
-   WEB_URL_RED=http://10.26.79.81:5173
-   ```
-3. Reconstruye: `docker compose --profile whatsapp up -d --build` (sin `--profile whatsapp` si no usan WhatsApp). La web se vuelve a construir con esa dirección.
-4. En Mac, si aparece el aviso del firewall para Docker, acéptalo (Ajustes del Sistema → Red → Firewall).
+3. En Mac, si aparece el aviso del firewall para Docker, acéptalo (Ajustes del Sistema → Red → Firewall).
 
-> Si la IP cambia (la Wi‑Fi de la universidad la cambia al reconectarse), hay que actualizar esas dos líneas y reconstruir.
+No hay que configurar la IP en ningún archivo: la web llama a la API en su misma dirección (`/api/...`) y el nginx del contenedor `web` la reenvía a la API. Si la IP cambia, el sistema sigue funcionando; solo cambia la dirección que abren los demás.
 
 ## 2. En las demás computadoras
 

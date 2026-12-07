@@ -5,4 +5,6 @@ import react from '@vitejs/plugin-react'
 export default defineConfig({
   base: './',
   plugins: [react()],
+  // En desarrollo (npm run dev), /api se reenvía a la API local, igual que nginx en Docker.
+  server: { proxy: { '/api': 'http://localhost:5080' } },
 })
