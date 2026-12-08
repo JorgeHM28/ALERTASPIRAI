@@ -1,0 +1,36 @@
+{
+  "identifier": "SENAMHI-SIM-DEF-261216-03",
+  "sender": "senamhi-simulado@sat-pirai.local",
+  "sent": "2026-12-16T08:00:00-04:00",
+  "status": "Actual",
+  "msgType": "Cancel",
+  "scope": "Public",
+  "note": "Aviso simulado para la defensa del SAT Río Piraí. No es un aviso oficial.",
+  "references": "senamhi-simulado@sat-pirai.local,SENAMHI-SIM-DEF-261216-02,2026-12-16T07:00:00-04:00",
+  "info": [
+    {
+      "language": "es-BO",
+      "category": [
+        "Met"
+      ],
+      "event": "Crecida del río Piraí",
+      "urgency": "Past",
+      "severity": "Minor",
+      "certainty": "Observed",
+      "senderName": "SENAMHI Santa Cruz (simulado)",
+      "headline": "Fin de la alerta por crecida del río Piraí en El Torno",
+      "description": "El nivel del río bajó por debajo de la cota de alerta en todo el tramo.",
+      "instruction": "Puede volver a su vivienda con precaución. Revise daños antes de reconectar la energía.",
+      "effective": "2026-12-16T08:00:00-04:00",
+      "expires": "2026-12-31T23:00:00-04:00",
+      "area": [
+        {
+          "areaDesc": "Río Piraí, tramo El Torno (La Angostura a Junta Piraí)",
+          "polygon": [
+            "-17.95,-63.53 -17.95,-63.34 -18.18,-63.34 -18.18,-63.53 -17.95,-63.53"
+          ]
+        }
+      ]
+    }
+  ]
+}
