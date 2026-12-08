@@ -21,6 +21,9 @@ builder.Services.AddControllers()
     .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddOpenApi(options => { options.AddDocumentTransformer((document, _, _) =>
 {
+    // Sin "servers" fijos: Swagger prueba los endpoints en la misma dirección y puerto desde donde se abrió
+    // (Docker en 5080, Visual Studio en 7163/5057, otra IP...), y no siempre en el puerto de la API principal.
+    document.Servers = [];
     document.Components ??= new OpenApiComponents();
     document.Components.SecuritySchemes ??= new Dictionary<string, IOpenApiSecurityScheme>();
     document.Components.SecuritySchemes["Bearer"] = new OpenApiSecurityScheme
