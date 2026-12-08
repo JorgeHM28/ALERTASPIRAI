@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Cobertura de código (SQA, Sprint 3). Comando en docs/sqa.md.
+<!-- Cobertura de código (SQA, Sprint 3). Comando en docs/historial-sprints.md.
      Se mide el código propio (Domain, Application, Infrastructure); las migraciones las genera EF Core y no cuentan. -->
 <RunSettings>
   <DataCollectionRunSettings>

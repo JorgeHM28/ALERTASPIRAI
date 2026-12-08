@@ -35,12 +35,12 @@ services:
       # La web llama a /api en su misma dirección (nginx la reenvía), así que no depende de ninguna IP.
       Cors__Origenes__0: http://localhost:5173
       # SMS: Simulador por defecto. Para enviar con un celular (SMS Gateway for Android), crea un archivo .env
-      # junto a este (ver .env.ejemplo y docs/sms-gateway.md). El .env no se sube al repositorio.
+      # junto a este (ver .env.ejemplo y docs/guia-uso.md). El .env no se sube al repositorio.
       Sms__Modo: ${SMS_MODO:-Simulador}
       Sms__SmsGateway__Url: ${SMS_GATEWAY_URL:-}
       Sms__SmsGateway__Usuario: ${SMS_GATEWAY_USUARIO:-}
       Sms__SmsGateway__Contrasena: ${SMS_GATEWAY_CONTRASENA:-}
-      # WhatsApp a un grupo (WAHA) y Email (SMTP): apagados si faltan datos. Ver docs/whatsapp-email.md.
+      # WhatsApp a un grupo (WAHA) y Email (SMTP): apagados si faltan datos. Ver docs/guia-uso.md.
       WhatsApp__Url: ${WHATSAPP_URL:-}
       WhatsApp__ApiKey: ${WAHA_API_KEY:-}
       WhatsApp__Grupos__0__Nombre: ${WHATSAPP_GRUPO_NOMBRE:-Alertas río Piraí}

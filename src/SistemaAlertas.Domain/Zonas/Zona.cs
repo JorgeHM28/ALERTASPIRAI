@@ -82,3 +82,5 @@ public sealed record OrigenInstitucional(string Fuente, string Referencia, DateO
         return new OrigenInstitucional(fuente, referencia, fecha.Value);
     }
 }
+
+public enum NivelRiesgo { Bajo, Medio, Alto, MuyAlto }

@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using SistemaAlertas.Application.Abstracciones;
 using SistemaAlertas.Domain.Usuarios;
 using SistemaAlertas.Infrastructure.Seguridad;
@@ -17,4 +18,10 @@ public sealed class UsuarioActualHttp(IHttpContextAccessor accesor) : IUsuarioAc
             .OfType<Rol>();
         return MatrizPermisos.De(roles).Contains(permiso);
     }
+}
+
+public static class UsuarioActual
+{
+    public static Guid Id(this ClaimsPrincipal usuario) =>
+        Guid.TryParse(usuario.FindFirstValue(NombresClaim.Id), out var id) ? id : throw new UnauthorizedAccessException();
 }

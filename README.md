@@ -17,25 +17,9 @@
 
 ## Entrega de la API desde Visual Studio
 
-### Demostración con Supabase
-
-1. Extrae el ZIP en una carpeta permanente. Instala Visual Studio con soporte para .NET 10 y la carga de trabajo **Desarrollo de ASP.NET y web**.
-2. Abre PowerShell en la carpeta que contiene esta solución y ejecuta:
-
-   ```powershell
-   powershell -NoProfile -ExecutionPolicy Bypass -File .\Configurar-Demo.ps1
-   ```
-
-   Ingresa la clave de demostración enviada por el equipo por separado. Haz esto una sola vez por computadora. Si mueves el proyecto, repite la configuración para actualizar la ruta del certificado. El script guarda la conexión en los secretos de usuario del proyecto API y valida el servidor mediante el certificado incluido en `docs/supabase-ca.crt`.
-3. Abre `SistemaAlertas.sln`, establece **SistemaAlertas.Api** como proyecto de inicio, selecciona **http** y pulsa **F5**. Swagger abre en `http://localhost:5080/swagger`.
-4. En **POST /api/auth/login**, pulsa **Try it out**, envía `{"nombreUsuario":"admin","contrasena":"Admin12345"}` y copia el campo `token`. En **Authorize**, pega el token y confirma. Ejecuta **GET /api/zonas**. La cuenta de Swagger es distinta de la cuenta de conexión a PostgreSQL.
-5. Sigue los casos en [pruebas de CRUD](docs/pruebas/swagger.md) y [errores](docs/pruebas/errores.md). El [PDF de evidencias](docs/Evidencias-Swagger.pdf) muestra las respuestas obtenidas.
-
-La base compartida ya contiene las tres migraciones y la zona de prueba con su comunidad. La cuenta del docente tiene permisos de lectura y escritura en las tablas de la aplicación. En este modo se omite la migración al iniciar.
-
 ### Reproducir desde una base local vacía
 
-Usa PostgreSQL con PostGIS. Para iniciar solo la base incluida ejecuta `docker compose up -d db`. Si usaste el script de demostración, elimina las dos configuraciones locales antes de probar contra Docker:
+Usa PostgreSQL con PostGIS. Para iniciar solo la base incluida ejecuta `docker compose up -d db`.:
 
 ```powershell
 dotnet user-secrets remove "ConnectionStrings:Alertas" --project src/SistemaAlertas.Api
@@ -86,7 +70,7 @@ No mezcles las dos opciones: si la API de Docker está corriendo, ocupa el puert
 
 Usuarios iniciales (solo en Development): **admin / Admin12345**, **operador / operador12345** y **aprobador / Aprobador12345**. Quien prepara un mensaje no puede aprobarlo, así que la aprobación la hace otra persona. Las cuentas de solo lectura las crea cada persona desde el login (**Crear una de consulta**). Cámbiales la contraseña después de entrar.
 
-Para probar rápido en la web (el detalle está en [docs/sprint-3.md](docs/sprint-3.md)):
+Para probar rápido en la web (el detalle está en [docs/historial-sprints.md](docs/historial-sprints.md)):
 1. **Comunidades:** elige una localidad (por ejemplo, El Torno) y agrégale tu contacto con el canal SMS.
 2. **Avisos → Importar CAP** con un archivo de `docs/ejemplos/sprint-3` (XML, JSON o Excel), o **Registrar a mano**.
 3. **Mensajes:** prepara la versión, envíala a revisión, apruébala con otro usuario y difúndela.
@@ -94,7 +78,7 @@ Para probar rápido en la web (el detalle está en [docs/sprint-3.md](docs/sprin
 
 ## Pruebas
 
-Plan, matriz de trazabilidad y defectos corregidos: [docs/sqa.md](docs/sqa.md).
+Plan, matriz de trazabilidad y defectos corregidos: [docs/historial-sprints.md](docs/historial-sprints.md#aseguramiento-de-la-calidad-sqa).
 
 - **Unitarias:** `dotnet test` ejecuta las pruebas xUnit del dominio, la aplicación, la cola SMS y los datos de la cuenca (262 en esta entrega).
 - **API con Postman:** la colección `postman/collections/SAT Rio Pirai` tiene una carpeta por requisito, con 151 peticiones y 337 aserciones. Incluye los casos de error y de permisos, por ejemplo "Consulta no puede crear zonas → 403".
@@ -121,6 +105,26 @@ Plan, matriz de trazabilidad y defectos corregidos: [docs/sqa.md](docs/sqa.md).
 
 La matriz está en `src/SistemaAlertas.Api/Comun/Politicas.cs`.
 
+## Mapa del código
+
+Dónde está cada requisito, de la pantalla a la base. Las rutas parten de `src/SistemaAlertas.` (backend) y `frontend/src/paginas/` (web).
+
+| Requisito | Pantalla (web) | API (`Api/Controllers/`) | Lógica (`Application/`) | Entidades (`Domain/`) |
+|---|---|---|---|---|
+| RF-13 Usuarios y roles | `Usuarios.tsx` | `AuthController`, `UsuariosController` | `Usuarios/ServicioUsuarios.cs` | `Usuarios/` |
+| RF-09 Zonas GeoJSON | `Zonas.tsx`, `Mapa.tsx` | `ZonasController` | `Abstracciones.cs` (`IConversorGeoJson`), adaptador en `Infrastructure/Geo/` | `Zonas/` |
+| RF-12 Comunidades y contactos | `Comunidades.tsx` | `ComunidadesController` | `Comunidades/`, proxy en `Infrastructure/Persistence/Repositorios/` | `Comunidades/` |
+| RF-01 Avisos e importación CAP | `Avisos.tsx` | `AvisosController` | `Avisos/` (importadores en `Avisos/Importacion/`), `Cap/` | `Avisos/`, `Cap/` |
+| RF-02, RF-11, RF-06 Versiones, aprobación y nivel | `Mensajes.tsx` | `VersionesController` | `Mensajes/ServicioVersiones.cs` | `Mensajes/` |
+| RF-05 Protocolos oficiales | `Protocolos.tsx` | `ProtocolosController` | — | `Mensajes/ProtocoloOficial.cs` |
+| RF-07 Destinos por comunidad | `Mensajes.tsx` | `VersionesController` | `Mensajes/ServicioDestinos.cs` | `Mensajes/ListaDestinos.cs` |
+| RF-04 Difusión (SMS, WhatsApp, Email, radio) | `Mensajes.tsx` | `DifusionController` | `Difusion/` | `Difusion/` |
+| RF-08 Seguimiento | `Seguimiento.tsx` | `DifusionController` | `Difusion/ServicioSeguimiento.cs` | `Difusion/` |
+| Web pública | `Landing.tsx` | `PublicoController` | — | — |
+| RNF-01 Disponibilidad | — | `DisponibilidadController` | `Disponibilidad/` | `Comun/Disponibilidad.cs` |
+
+Los envíos reales están en `Infrastructure/`: `Sms/` (simulador, Twilio, SMS Gateway y sus decoradores), `Canales/` (WhatsApp, Email, radio) y `Difusion/` (cola persistente). La base: `Infrastructure/Persistence/` (tablas en `Configuraciones/Configuraciones.cs`, migraciones en `Migraciones/`). Los patrones y sus archivos están en [docs/patrones.md](docs/patrones.md).
+
 ## Estructura
 ```
 src/SistemaAlertas.Domain          Entidades y reglas (Usuario, Zona, Comunidad, Contacto, Aviso, modelo CAP)
@@ -131,8 +135,8 @@ tests/SistemaAlertas.Tests         Pruebas xUnit
 postman/                           Colección y entorno de Postman (formato v3, YAML)
 frontend/                          SPA React + Leaflet
 docs/patrones.md                   Patrones usados y descartados, y cómo encajan
-docs/sprint-2.md, docs/sprint-3.md Qué hace cada sprint
-docs/sqa.md                        Aseguramiento de la calidad
+docs/guia-uso.md                   Uso en red, pgAdmin, SMS, WhatsApp y Email
+docs/historial-sprints.md          Qué hace cada sprint y aseguramiento de la calidad
 docs/ejemplos/sprint-3/            Avisos simulados (XML, JSON y Excel) y la plantilla Excel
 datos/cuenca-pirai/                Municipios y localidades reales de la cuenca
 scripts/                           Limpieza de la base y generación de datos y ejemplos

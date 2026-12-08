@@ -16,7 +16,7 @@ Criterio: un patrón se usa solo si resuelve un problema real del sistema. Se ev
 
 | Patrón | Archivos |
 |---|---|
-| Factory Method | `src/SistemaAlertas.Application/Avisos/Importacion/IImportadorAviso.cs` (producto), `ImportadorCapXml.cs` y `ImportadorCapJson.cs` (productos concretos), `IFabricaImportadores.cs` y `FabricaImportadores.cs` (creador). Lo usa `ServicioAvisos.ImportarAsync`. |
+| Factory Method | `IImportadorAviso` en `src/SistemaAlertas.Application/Avisos/Importacion/ImportadorCapBase.cs` (producto), `ImportadorCapXml.cs` y `ImportadorCapJson.cs` (productos concretos), `FabricaImportadores.cs` con su interfaz `IFabricaImportadores` (creador). Lo usa `ServicioAvisos.ImportarAsync`. |
 | Builder | `src/SistemaAlertas.Application/Cap/MensajeCapBuilder.cs` (`MensajeCapBuilder` e `InfoCapBuilder`), que produce el `record MensajeCap` de `src/SistemaAlertas.Domain/Cap/MensajeCap.cs`. Lo usan los dos importadores y `ServicioAvisos.RegistrarManualAsync`. |
 | Singleton vía DI | `src/SistemaAlertas.Application/DependencyInjection.cs` (importadores y fábrica) y `src/SistemaAlertas.Infrastructure/DependencyInjection.cs` (hasher, generador JWT, opciones). |
 | Prototype | `Domain/Mensajes/ContenidoMensaje.cs` (`record` que se clona con `with`) y `VersionMensaje.Corregir` (constructor de copia: la versión n+1 de una rechazada). `ServicioVersiones.DerivarAsync` clona el contenido aprobado para preparar un Update o Cancel. |
@@ -77,7 +77,7 @@ Mismo criterio: se usan los que resuelven un problema real. Cuatro se usan y tre
 |---|---|
 | Adapter (SMS) | `Application/Difusion/Sms/IEmisorSms.cs` (objetivo), `Infrastructure/Sms/TwilioEmisor.cs` (adapta el SDK de Twilio), `Infrastructure/Sms/SmsGatewayEmisor.cs` (adapta la API HTTP de la app de Android), `Infrastructure/Sms/SimuladorEmisor.cs`, `Infrastructure/Sms/RegistroSms.cs` (elige por `Sms:Modo`). |
 | Adapter (CAP) | `Application/Avisos/Importacion/ImportadorCapXml.cs`: XML CAP 1.2 de OASIS → `MensajeCap` → entidad `Aviso`. |
-| Adapter (GeoJSON) | `Application/Abstracciones/IConversorGeoJson.cs` (objetivo), `Infrastructure/Geo/ConversorGeoJson.cs` (adapta NetTopologySuite y su serializador). Lo usan `ZonasController` y `AvisosController`. |
+| Adapter (GeoJSON) | `IConversorGeoJson` en `Application/Abstracciones.cs` (objetivo), `Infrastructure/Geo/ConversorGeoJson.cs` (adapta NetTopologySuite y su serializador). Lo usan `ZonasController` y `AvisosController`. |
 | Facade | `Application/Difusion/ServicioDifusion.cs` con los subsistemas de `Application/Difusion/Abstracciones.cs` (`IPublicadorWeb`, `IDestinatariosDifusion`, `IColaSms`, `IGestorTareasManuales`, `IRegistroIncidencias`, `IFuenteVersionesAprobadas`) e implementaciones en `Infrastructure/Difusion/`. `Application/Cap/IModuloCap.cs` y `ModuloCap.cs` con `ValidadorCap.cs`. Endpoints `POST /api/difusion/{versionAprobadaId}` y `POST /api/avisos/validar-cap`. |
 | Decorator | `Infrastructure/Sms/Decoradores/`: `EmisorSmsDecorador` (base), `EmisorConReintentos`, `EmisorConBitacora`, `EmisorModoPrueba`. Cadena armada en `RegistroSms.AddCanalSms`. |
 | Proxy | `Application/Comunidades/IRepositorioContactos.cs` (sujeto), `Infrastructure/Persistence/Repositorios/RepositorioContactos.cs` (real), `ProxyRepositorioContactos.cs` (proxy), `Application/Comunidades/EnmascaradorDatos.cs`, `Api/Comun/UsuarioActualHttp.cs`. |

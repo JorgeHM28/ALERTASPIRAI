@@ -1,6 +1,6 @@
-using System.Xml;
 using System.Xml.Linq;
 using System.Xml.Schema;
+using System.Xml;
 using SistemaAlertas.Application.Avisos.Importacion;
 using SistemaAlertas.Domain.Comun;
 
@@ -89,4 +89,15 @@ public sealed class ValidadorCap : IValidadorCap
             if (string.IsNullOrWhiteSpace(padre.Element(CapXml.Ns + nombre)?.Value))
                 errores.Add($"{donde}: falta <{nombre}>.");
     }
+}
+
+public sealed record ResultadoValidacionCap(bool Valido, IReadOnlyList<string> Errores)
+{
+    public static readonly ResultadoValidacionCap Correcto = new(true, []);
+}
+
+/// <summary>Valida un mensaje CAP 1.2 en XML sin registrarlo.</summary>
+public interface IValidadorCap
+{
+    ResultadoValidacionCap Validar(string xml);
 }

@@ -45,3 +45,17 @@ public abstract class ImportadorCapBase<TAlerta, TInfo> : IImportadorAviso
     /// <summary>Paso 4: evento, urgencia, severidad, certeza, textos, fechas, categorías y áreas de un &lt;info&gt;.</summary>
     protected abstract void LlenarInfo(TInfo info, InfoCapBuilder builder);
 }
+
+/// <summary>
+/// Producto del patrón Factory Method: cada formato de entrada tiene su propio importador,
+/// que convierte el contenido recibido en un <see cref="MensajeCap"/> válido.
+/// </summary>
+public interface IImportadorAviso
+{
+    FormatoAviso Formato { get; }
+
+    /// <summary>Indica si el contenido parece estar en este formato (para la detección automática).</summary>
+    bool Reconoce(string contenido);
+
+    MensajeCap Importar(string contenido);
+}
