@@ -69,6 +69,7 @@ docker compose up -d --build     # base de datos, API y frontend
 | Web | http://localhost:5173 | `sistema_alertas_web` |
 | API | http://localhost:5080 (OpenAPI en `/openapi/v1.json`) | `sistema_alertas_api` |
 | PostgreSQL + PostGIS | localhost:5433 | `sistema_alertas_db` |
+| pgAdmin (visor de la base) | http://localhost:5050 | `sistema_alertas_pgadmin` |
 
 Comandos útiles: `docker compose logs -f api` (ver logs), `docker compose down` (apagar) y `docker compose down -v` (apagar y borrar los datos).
 

@@ -65,6 +65,24 @@ services:
     ports:
       - "5173:80"
 
+  # Visor de la base: http://localhost:5050 (la conexión "Sistema de Alertas" ya viene configurada).
+  pgadmin:
+    image: dpage/pgadmin4:9
+    container_name: sistema_alertas_pgadmin
+    restart: unless-stopped
+    depends_on:
+      - db
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_CORREO:-admin@alertas.com}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_CONTRASENA:-admin12345}
+      PGADMIN_SERVER_JSON_FILE: /pgadmin4/servers.json
+      PGADMIN_DISABLE_POSTFIX: "true"
+    ports:
+      - "5050:80"
+    volumes:
+      - ./pgadmin/servers.json:/pgadmin4/servers.json:ro
+      - pgadmin_datos:/var/lib/pgadmin
+
   # WhatsApp HTTP API (https://waha.devlike.pro). Solo arranca con: docker compose --profile whatsapp up -d
   # Se vincula a un número escaneando un QR en http://localhost:3000/dashboard.
   waha:
@@ -84,3 +102,4 @@ services:
 volumes:
   pgdata:
   waha_sesiones:
+  pgadmin_datos:
