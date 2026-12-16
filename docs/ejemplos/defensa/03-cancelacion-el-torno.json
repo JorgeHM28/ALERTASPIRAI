@@ -1,12 +1,12 @@
 {
-  "identifier": "SENAMHI-SIM-DEF-261216-03",
+  "identifier": "SENAMHI-SIM-DEF-261217-03",
   "sender": "senamhi-simulado@sat-pirai.local",
-  "sent": "2026-12-16T08:00:00-04:00",
+  "sent": "2026-12-17T08:00:00-04:00",
   "status": "Actual",
   "msgType": "Cancel",
   "scope": "Public",
   "note": "Aviso simulado para la defensa del SAT Río Piraí. No es un aviso oficial.",
-  "references": "senamhi-simulado@sat-pirai.local,SENAMHI-SIM-DEF-261216-02,2026-12-16T07:00:00-04:00",
+  "references": "senamhi-simulado@sat-pirai.local,SENAMHI-SIM-DEF-261217-02,2026-12-17T07:00:00-04:00",
   "info": [
     {
       "language": "es-BO",
@@ -21,7 +21,7 @@
       "headline": "Fin de la alerta por crecida del río Piraí en El Torno",
       "description": "El nivel del río bajó por debajo de la cota de alerta en todo el tramo.",
       "instruction": "Puede volver a su vivienda con precaución. Revise daños antes de reconectar la energía.",
-      "effective": "2026-12-16T08:00:00-04:00",
+      "effective": "2026-12-17T08:00:00-04:00",
       "expires": "2026-12-31T23:00:00-04:00",
       "area": [
         {

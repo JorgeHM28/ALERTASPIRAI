@@ -8,15 +8,15 @@ Los avisos son SIMULADOS: el remitente es una dirección local y la nota lo dice
 Las horas se fijan en la mañana del día de la defensa, para que el aviso se vea "de hoy".
 
 Uso:
-  python scripts/ejemplos/generar_demo_defensa.py              # 2026-12-16
-  python scripts/ejemplos/generar_demo_defensa.py 2026-12-15   # para ensayar otro día
+  python scripts/ejemplos/generar_demo_defensa.py              # 2026-12-17
+  python scripts/ejemplos/generar_demo_defensa.py 2026-12-16   # para ensayar otro día
 Necesita openpyxl.
 """
 import json, pathlib, sys
 from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill, Alignment
 
-DIA = sys.argv[1] if len(sys.argv) > 1 else '2026-12-16'
+DIA = sys.argv[1] if len(sys.argv) > 1 else '2026-12-17'
 OUT = pathlib.Path(__file__).resolve().parents[2] / 'docs' / 'ejemplos' / 'defensa'
 OUT.mkdir(parents=True, exist_ok=True)
 NS = 'urn:oasis:names:tc:emergency:cap:1.2'
@@ -25,7 +25,7 @@ NOMBRE = 'SENAMHI Santa Cruz (simulado)'
 NOTA = 'Aviso simulado para la defensa del SAT Río Piraí. No es un aviso oficial.'
 EXPIRA = '2026-12-31T23:00:00-04:00'
 EVENTO = 'Crecida del río Piraí'
-SUFIJO = DIA.replace('-', '')[2:]  # 261216
+SUFIJO = DIA.replace('-', '')[2:]  # 261217
 
 def hora(hhmm):
     return f'{DIA}T{hhmm}:00-04:00'

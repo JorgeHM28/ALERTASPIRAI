@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <alert xmlns="urn:oasis:names:tc:emergency:cap:1.2">
-  <identifier>SENAMHI-SIM-DEF-261216-01</identifier>
+  <identifier>SENAMHI-SIM-DEF-261217-01</identifier>
   <sender>senamhi-simulado@sat-pirai.local</sender>
-  <sent>2026-12-16T06:00:00-04:00</sent>
+  <sent>2026-12-17T06:00:00-04:00</sent>
   <status>Actual</status>
   <msgType>Alert</msgType>
   <scope>Public</scope>
@@ -14,7 +14,7 @@
     <urgency>Expected</urgency>
     <severity>Severe</severity>
     <certainty>Likely</certainty>
-    <effective>2026-12-16T06:00:00-04:00</effective>
+    <effective>2026-12-17T06:00:00-04:00</effective>
     <expires>2026-12-31T23:00:00-04:00</expires>
     <senderName>SENAMHI Santa Cruz (simulado)</senderName>
     <headline>Alerta naranja por crecida del río Piraí en El Torno</headline>

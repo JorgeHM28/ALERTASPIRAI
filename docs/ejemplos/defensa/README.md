@@ -1,4 +1,4 @@
-# Avisos de la defensa final (16/12/2026)
+# Avisos de la defensa final (17/12/2026)
 
 Avisos simulados de un solo evento en el tramo El Torno del río Piraí, en los tres formatos que importa el sistema. Se importan en orden en **Avisos → Importar CAP**:
 
@@ -11,4 +11,4 @@ Avisos simulados de un solo evento en el tramo El Torno del río Piraí, en los 
 
 Antes de la demo (o para ensayarla otra vez): `bash scripts/reiniciar-demo.sh` saca un respaldo y borra avisos y mensajes; conserva usuarios, zonas, comunidades, contactos y protocolos.
 
-Se regeneran con `python scripts/ejemplos/generar_demo_defensa.py [AAAA-MM-DD]` (por defecto, el 16/12/2026).
+Se regeneran con `python scripts/ejemplos/generar_demo_defensa.py [AAAA-MM-DD]` (por defecto, el 17/12/2026).
